@@ -29,17 +29,22 @@ export default function AddRecipePage() {
   };
 
   const handleAddRecipe = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      alert('You must be logged in');
+      return;
+    }
     try {
       const { data: recipeData, error: recipeError } = await supabase
         .from('recipes')
         .insert([
           {
+            user_id: user.id,
             name,
             calories: Number(calories),
             protein: Number(protein),
             fat: Number(fat),
             carbs: Number(carbs),
-            is_default: false,
           },
         ])
         .select()

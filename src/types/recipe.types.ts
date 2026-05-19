@@ -1,4 +1,4 @@
-type Recipe = {
+export interface Recipe {
   id: string;
   name: string;
   calories: number;
@@ -8,7 +8,7 @@ type Recipe = {
   is_default: boolean;
 };
 
-type RecipeStep = {
+export interface RecipeStep {
   id: string;
   step_number: number;
   description: string;

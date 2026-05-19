@@ -1,14 +1,11 @@
+import { Recipe } from '@/types/recipe.types';
+
 export interface PlannedMeal {
   id: string;
+  created_at: string;
+  meal_type: string;
   planned_date: string;
+  recipe: Recipe;
   recipe_id: string;
-
-  recipe: {
-    id: string;
-    name: string;
-    calories: number;
-    protein: number;
-    fat: number;
-    carbs: number;
-  };
+  user_id: string;
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { Recipe, RecipeStep } from '@/types/recipe.types';
 
 export default function RecipesPage() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
@@ -76,15 +77,15 @@ export default function RecipesPage() {
       prev.map((recipe) =>
         recipe.id === selectedRecipe.id
           ? {
-            ...recipe,
-            name: editName,
-            calories: Number(editCalories),
-            protein: Number(editProtein),
-            fat: Number(editFat),
-            carbs: Number(editCarbs),
-          }
-          : recipe,
-      ),
+              ...recipe,
+              name: editName,
+              calories: Number(editCalories),
+              protein: Number(editProtein),
+              fat: Number(editFat),
+              carbs: Number(editCarbs),
+            }
+          : recipe
+      )
     );
     setSelectedRecipe(null);
   };
@@ -109,21 +110,47 @@ export default function RecipesPage() {
     return <div>No recipes yet.</div>;
   }
   return (
-    <div className="p-8">
-      <h1 className="text-3xl font-bold mb-6">Recipes</h1>
-      <div className="grid gap-4 md:grid-cols-3">
+    <div className="p-8 lg:p-8 space-y-8">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <p className="text-sm text-gray-400">Recipe collection</p>
+          <h1 className="text-4xl font-bold mt-1">Recipes</h1>
+        </div>
+        <div className="bg-white border border-gray-100 rounded-3xl px-6 py-4 shadow-sm">
+          <p className="text-sm text-gray-400">Total Recipes</p>
+          <h2 className="text-3xl font-bold mt-1">{recipes.length}</h2>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {recipes.map((recipe) => (
           <div
             key={recipe.id}
             onClick={() => setSelectedRecipe(recipe)}
-            className="cursor-pointer border rounded-xl p-4 hover:shadow-md transition"
+            className="cursor-pointer bg-white border border-gray-100 rounded-3xl p-6 shadow-sm  hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
           >
-            <h2 className="text-xl font-semibold">{recipe.name}</h2>
-            <p className="mt-2">{recipe.calories} kcal</p>
-            <div className="flex gap-4 mt-2 text-sm">
-              <span>P: {recipe.protein}g</span>
-              <span>F: {recipe.fat}g</span>
-              <span>C: {recipe.carbs}g</span>
+            <div className="flex items-start justify-between">
+              <div>
+                <h2 className="text-2xl font-bold">{recipe.name}</h2>
+                <p className="text-sm text-gray-400 mt-1">Custom recipe</p>
+              </div>
+              <div className="bg-black text-white px-4 py-2 rounded-2xl">
+                <p className="text-sm opacity-70">Calories</p>
+                <p className="font-bold text-lg">{recipe.calories}</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-3 mt-6">
+              <div className="bg-blue-50 rounded-2xl p-3">
+                <p className="text-xs text-blue-500 font-medium">Protein</p>
+                <p className="text-xl font-bold mt-1">{recipe.protein}g</p>
+              </div>
+              <div className="bg-yellow-50 rounded-2xl p-3">
+                <p className="text-xs text-yellow-600 font-medium">Fat</p>
+                <p className="text-xl font-bold mt-1">{recipe.fat}g</p>
+              </div>
+              <div className="bg-green-50 rounded-2xl p-3">
+                <p className="text-xs text-green-600 font-medium">Carbs</p>
+                <p className="text-xl font-bold mt-1">{recipe.carbs}g</p>
+              </div>
             </div>
           </div>
         ))}
@@ -131,25 +158,28 @@ export default function RecipesPage() {
 
       {selectedRecipe && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-white p-8 rounded-[32px] w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl">
+            {' '}
             <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-bold">{selectedRecipe.name}</h2>
+              <div>
+                <p className="text-sm text-gray-400">Recipe details</p>
+                <h2 className="text-4xl font-bold mt-1">{selectedRecipe.name}</h2>
+              </div>
               <button onClick={() => setSelectedRecipe(null)}>X</button>
             </div>
-
             <div className="mt-4">
               <div className="space-y-4 mt-4">
                 <input
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full border rounded-lg p-2"
+                  className=" w-full bg-gray-50 border border-gray-200 rounded-2xl p-4 focus:outline-none focus:ring-2 focus:ring-black"
                 />
 
                 <input
                   type="number"
                   value={editCalories}
                   onChange={(e) => setEditCalories(e.target.value)}
-                  className="w-full border rounded-lg p-2"
+                  className=" w-full bg-gray-50 border border-gray-200 rounded-2xl p-4 focus:outline-none focus:ring-2 focus:ring-black"
                   placeholder="Calories"
                 />
 
@@ -184,14 +214,12 @@ export default function RecipesPage() {
                 <span>C: {selectedRecipe.carbs}g</span>
               </div>
             </div>
-
             <div className="mt-6">
               <h3 className="font-semibold text-lg mb-3">Preparation Steps</h3>
               <div className="space-y-3">
                 {recipeSteps.map((step) => (
-                  <div key={step.id} className="border rounded-xl p-3">
+                  <div key={step.id} className="border border-gray-100  rounded-2xl p-4 bg-gray-50">
                     <p className="font-medium">Step {step.step_number}</p>
-
                     <p className="text-sm mt-1">{step.description}</p>
                   </div>
                 ))}
@@ -200,13 +228,13 @@ export default function RecipesPage() {
             <div className="flex justify-between mt-6">
               <button
                 onClick={handleDeleteRecipe}
-                className="bg-red-500 text-white px-4 py-2 rounded-lg"
+                className="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-2xl transition"
               >
                 Delete
               </button>
               <button
                 onClick={handleUpdateRecipe}
-                className="bg-black text-white px-4 py-2 rounded-lg"
+                className="bg-black hover:bg-gray-800 text-white px-6 py-3 rounded-2xl transition"
               >
                 Save Changes
               </button>

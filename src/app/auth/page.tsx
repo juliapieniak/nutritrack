@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 export default function AuthPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const handleSignUp = async () => {
     const { error } = await supabase.auth.signUp({
@@ -20,37 +21,64 @@ export default function AuthPage() {
   };
 
   const handleLogin = async () => {
+    setLoading(true);
     const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
+    setLoading(false);
     if (error) {
       console.error(error);
-    } else {
-      alert('Logged in!');
+      alert(error.message);
+      return;
     }
+    window.location.href = '/';
   };
-
   return (
-    <div className="p-8 max-w-md mx-auto space-y-4">
-      <h1 className="text-3xl font-bold">Auth</h1>
-      <input
-        type="email"
-        placeholder="Email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        className="w-full border p-3 rounded-lg"
-      />
-      <input
-        type="password"
-        placeholder="Password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        className="w-full border p-3 rounded-lg"
-      />
-      <div className="flex gap-3">
-        <button onClick={handleLogin} className="bg-black text-white px-4 py-2 rounded-lg">Login</button>
-        <button onClick={handleSignUp} className="border px-4 py-2 rounded-lg">Sign Up</button>
+    <div className="min-h-screen bg-[#f7f7f7] flex items-center justify-center p-6">
+      <div className="w-full max-w-md bg-white rounded-[32px] border border-gray-100 shadow-sm p-8">
+        <div className="mb-8">
+          <p className="text-sm text-gray-400">Welcome back</p>
+          <h1 className="text-4xl font-bold text-green-600 mt-1">NutriTrack</h1>
+        </div>
+        <div className="space-y-5">
+          <div>
+            <label className="text-sm font-medium text-gray-600 mb-2 block">Email</label>
+            <input
+              type="email"
+              placeholder="Enter your email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full h-14 rounded-2xl border border-gray-200 bg-gray-50 px-4 outline-none transition focus:border-black focus:bg-white"
+            />
+          </div>
+          <div>
+            <label className="text-sm font-medium text-gray-600 mb-2 block">Password</label>
+            <input
+              type="password"
+              placeholder="Enter your password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full h-14 rounded-2xl border border-gray-200 bg-gray-50 px-4 outline-none transition focus:border-black focus:bg-white"
+            />
+          </div>
+          <div className="flex gap-3 pt-2">
+            <button
+              onClick={handleLogin}
+              disabled={loading}
+              className="flex-1 h-14 rounded-2xl bg-black text-white font-semibold hover:opacity-90 transition disabled:opacity-50"
+            >
+              {loading ? 'Loading...' : 'Login'}
+            </button>
+            <button
+              onClick={handleSignUp}
+              disabled={loading}
+              className="flex-1 h-14 rounded-2xl border border-gray-200 bg-white font-semibold hover:bg-gray-50 transition disabled:opacity-50"
+            >
+              Sign Up
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

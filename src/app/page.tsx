@@ -42,7 +42,6 @@ export default function DashboardPage() {
       } else {
         setGoals(goalsData);
       }
-      console.log(goalsData);
       setLoading(false);
 
       const { data: streakData } = await supabase

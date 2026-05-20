@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { PlannedMeal } from "@/types/planned-meal.types";
+import {Recipe, RecipeStep} from '@/types/recipe.types';
 
 export default function DashboardPage() {
   const today = new Date().toISOString().split('T')[0];
@@ -10,6 +11,8 @@ export default function DashboardPage() {
   const [goals, setGoals] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [streak, setStreak] = useState(0);
+  const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
+  const [recipeSteps, setRecipeSteps] = useState<RecipeStep[]>([]);
 
   useEffect(() => {
     const fetchDashboard = async () => {
@@ -161,7 +164,7 @@ export default function DashboardPage() {
                 <div className="w-full bg-gray-100 rounded-full h-4 overflow-hidden">
                   <div
                     className="bg-black h-full rounded-full transition-all"
-                    style={{ width: `${Math.min(caloriesProgress, 100)}%`, }}
+                    style={{ width: `${Math.min(caloriesProgress, 100)}%` }}
                   />
                 </div>
                 <p className="text-sm text-gray-400 mt-3 text-right">
@@ -184,7 +187,20 @@ export default function DashboardPage() {
               {meals.map((meal) => (
                 <div
                   key={meal.id}
-                  className="border border-gray-100 rounded-2xl p-4 hover:shadow-md transition"
+                  onClick={async () => {
+                    setSelectedRecipe(meal.recipe);
+                    const { data, error } = await supabase
+                      .from('recipe_steps')
+                      .select('*')
+                      .eq('recipe_id', meal.recipe.id)
+                      .order('step_number');
+                    if (error) {
+                      console.error(error);
+                    } else {
+                      setRecipeSteps(data || []);
+                    }
+                  }}
+                  className="border border-gray-100 rounded-2xl p-4 hover:shadow-md transition cursor-pointer"
                 >
                   <div className="flex justify-between items-center">
                     <div>
@@ -246,7 +262,7 @@ export default function DashboardPage() {
                 <div className="w-full bg-gray-100 h-3 rounded-full overflow-hidden">
                   <div
                     className="bg-yellow-500 h-full rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min(fatProgress, 100)}%`, }}
+                    style={{ width: `${Math.min(fatProgress, 100)}%` }}
                   />
                 </div>
               </div>
@@ -263,7 +279,7 @@ export default function DashboardPage() {
                 <div className="w-full bg-gray-100 h-3 rounded-full overflow-hidden">
                   <div
                     className="bg-green-500 h-full rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min(carbsProgress, 100)}%`, }}
+                    style={{ width: `${Math.min(carbsProgress, 100)}%` }}
                   />
                 </div>
               </div>
@@ -271,6 +287,63 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+      {selectedRecipe && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white p-8 rounded-[32px] w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="flex justify-between items-center">
+              <div>
+                <p className="text-sm text-gray-400">Recipe details</p>
+                <h2 className="text-3xl font-bold mt-1">{selectedRecipe.name}</h2>
+              </div>
+              <button
+                onClick={() => {
+                  setSelectedRecipe(null);
+                  setRecipeSteps([]);
+                }}
+                className="text-xl"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="grid grid-cols-4 gap-4 mt-6">
+              <div>
+                <p className="text-sm text-gray-400">Calories</p>
+                <p className="text-xl font-bold">{selectedRecipe.calories}</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-400">Protein</p>
+                <p className="text-xl font-bold">{selectedRecipe.protein}g</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-400">Fat</p>
+                <p className="text-xl font-bold">{selectedRecipe.fat}g</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-400">Carbs</p>
+                <p className="text-xl font-bold">{selectedRecipe.carbs}g</p>
+              </div>
+            </div>
+            <div className="mt-8">
+              <h3 className="text-2xl font-bold mb-4">Preparation Steps</h3>
+              {recipeSteps.length === 0 ? (
+                <p className="text-gray-500">No steps added for this recipe.</p>
+              ) : (
+                <div className="space-y-4">
+                  {recipeSteps.map((step) => (
+                    <div
+                      key={step.id}
+                      className="bg-gray-50 rounded-2xl p-4 border border-gray-100"
+                    >
+                      <p className="text-sm text-gray-400 mb-1">Step {step.step_number}</p>
+                      <p>{step.description}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

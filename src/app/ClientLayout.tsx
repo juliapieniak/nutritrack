@@ -17,13 +17,6 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (!user && pathname !== '/auth') {
-        router.push('/auth');
-        return;
-      }
-      if (user && pathname === '/auth') {
-        router.push('/');
-      }
       setUserEmail(user?.email || '');
       if (user) {
         const today = new Date().toISOString().split('T')[0];
@@ -56,7 +49,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
       }
     });
     return () => subscription.unsubscribe();
-  }, [pathname, router]);
+  }, [router]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();

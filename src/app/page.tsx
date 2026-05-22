@@ -4,8 +4,10 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { PlannedMeal } from "@/types/planned-meal.types";
 import {Recipe, RecipeStep} from '@/types/recipe.types';
+import { useUser } from '@/context/UserContext';
 
 export default function DashboardPage() {
+  const { user } = useUser();
   const today = new Date().toISOString().split('T')[0];
   const [meals, setMeals] = useState<PlannedMeal[]>([]);
   const [goals, setGoals] = useState<any>(null);
@@ -15,13 +17,8 @@ export default function DashboardPage() {
   const [recipeSteps, setRecipeSteps] = useState<RecipeStep[]>([]);
 
   useEffect(() => {
+    if (!user) return;
     const fetchDashboard = async () => {
-      const { data: { user }, } = await supabase.auth.getUser();
-
-      if (!user) {
-        setLoading(false);
-        return;
-      }
       const { data: mealsData, error: mealsError } = await supabase
         .from('planned_meals')
         .select( ` *, recipe:recipes ( id, name, calories, protein, fat, carbs, is_default ) `)
@@ -90,7 +87,7 @@ export default function DashboardPage() {
     }}
 
     fetchDashboard();
-  }, [today]);
+  }, [user, today]);
 
   const totalCalories = meals.reduce((sum, meal) => sum + meal.recipe.calories, 0);
   const totalProtein = meals.reduce((sum, meal) => sum + meal.recipe.protein, 0);

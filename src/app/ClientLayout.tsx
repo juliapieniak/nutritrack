@@ -4,56 +4,41 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter, usePathname } from 'next/navigation';
+import { useUser } from '@/context/UserContext';
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
-  const [userEmail, setUserEmail] = useState('');
+  const { user } = useUser();
   const [goalCalories, setGoalCalories] = useState(0);
   const [todayCalories, setTodayCalories] = useState(0);
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
-    const checkUser = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      setUserEmail(user?.email || '');
-      if (user) {
-        const today = new Date().toISOString().split('T')[0];
-        const { data: goalsData } = await supabase
-          .from('goals')
-          .select('calories_target')
-          .eq('user_id', user.id)
-          .maybeSingle();
-        if (goalsData) {
-          setGoalCalories(goalsData.calories_target || 0);
-        }
-        const { data: mealsData } = await supabase
-          .from('planned_meals')
-          .select(`recipe:recipes (calories)`)
-          .eq('user_id', user.id)
-          .eq('planned_date', today);
-        if (mealsData) {
-          const total = mealsData.reduce((sum, meal: any) => sum + (meal.recipe?.calories || 0), 0);
-          setTodayCalories(total);
-        }
+    if (!user) return;
+    const fetchSidebarData = async () => {
+      const today = new Date().toISOString().split('T')[0];
+      const { data: goalsData } = await supabase
+        .from('goals')
+        .select('calories_target')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (goalsData) setGoalCalories(goalsData.calories_target || 0);
+
+      const { data: mealsData } = await supabase
+        .from('planned_meals')
+        .select(`recipe:recipes (calories)`)
+        .eq('user_id', user.id)
+        .eq('planned_date', today);
+      if (mealsData) {
+        const total = mealsData.reduce((sum, meal: any) => sum + (meal.recipe?.calories || 0), 0);
+        setTodayCalories(total);
       }
     };
-    checkUser();
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      setUserEmail(session?.user?.email || '');
-      if (!session?.user) {
-        router.push('/auth');
-      }
-    });
-    return () => subscription.unsubscribe();
-  }, [router]);
+    fetchSidebarData();
+  }, [user]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    setUserEmail('');
     router.push('/auth');
   };
 
@@ -149,11 +134,11 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
           <div className="bg-white border border-gray-100 rounded-2xl p-4">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-full bg-green-500 text-white flex items-center justify-center font-bold">
-                {userEmail?.charAt(0).toUpperCase()}
+                {user?.email?.charAt(0).toUpperCase()}
               </div>
               <div className="overflow-hidden">
-                <p className="font-semibold truncate">{userEmail?.split('@')[0]}</p>
-                <p className="text-xs text-gray-400 truncate">{userEmail}</p>
+                <p className="font-semibold truncate">{user?.email?.split('@')[0]}</p>
+                <p className="text-xs text-gray-400 truncate">{user?.email}</p>
               </div>
             </div>
             <button

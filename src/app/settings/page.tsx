@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useUser } from '@/context/UserContext';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
 
 export default function SettingsPage() {
+  const { user } = useUser();
   const [calories, setCalories] = useState('');
   const [protein, setProtein] = useState('');
   const [fat, setFat] = useState('');
@@ -17,8 +19,6 @@ export default function SettingsPage() {
   const router = useRouter();
 
   const handleSaveGoals = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-
     if (!user) return;
 
     const { data: existingGoal } = await supabase
@@ -57,10 +57,8 @@ export default function SettingsPage() {
   };
 
   useEffect(() => {
+    if (!user) return;
     const fetchGoals = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-
-      if (!user) return;
 
       const { data } = await supabase.from('goals').select('*').eq('user_id', user.id).maybeSingle();
 
@@ -72,7 +70,7 @@ export default function SettingsPage() {
       }
     };
     fetchGoals();
-  }, []);
+  }, [user]);
 
   return (
     <div className="p-6 lg:p-8 max-w-5xl mx-auto space-y-6">

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { PlannedMeal } from '@/types/planned-meal.types';
+import { useUser } from '@/context/UserContext';
 import { DayPicker } from 'react-day-picker';
 import { Search, Plus, X } from 'lucide-react';
 import { Recipe } from '@/types/recipe.types';
@@ -12,6 +13,7 @@ const normalizeDate = (d: string | Date) => {
 };
 
 export default function PlannerPage() {
+  const { user } = useUser();
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [plannedMeals, setPlannedMeals] = useState<PlannedMeal[]>([]);
@@ -22,14 +24,7 @@ export default function PlannerPage() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleAddMeal = async (recipeId: string) => {
-    if (!selectedDate) return;
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      alert('You must be logged in');
-      return;
-    }
+    if (!selectedDate || !user) return;
     const { error } = await supabase.from('planned_meals').insert([
       {
         user_id: user.id,
@@ -49,9 +44,6 @@ export default function PlannerPage() {
   };
 
   const fetchPlannedMeals = async (date: string) => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
     if (!user) return;
     const { data, error } = await supabase
       .from('planned_meals')
@@ -66,9 +58,6 @@ export default function PlannerPage() {
   };
 
   const fetchMonthlyMeals = async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
     if (!user) return;
     const { data, error } = await supabase
       .from('planned_meals')
@@ -82,14 +71,8 @@ export default function PlannerPage() {
   };
 
   useEffect(() => {
+    if (!user) return;
     const fetchRecipes = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        setLoading(false);
-        return;
-      }
       const { data, error } = await supabase
         .from('recipes')
         .select('*')
@@ -103,7 +86,7 @@ export default function PlannerPage() {
       setLoading(false);
     };
     fetchRecipes();
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     if (!selectedDate) return;

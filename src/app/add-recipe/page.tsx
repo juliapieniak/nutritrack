@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useUser } from '@/context/UserContext';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -9,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 
 export default function AddRecipePage() {
+  const { user } = useUser();
   const router = useRouter();
 
   const [name, setName] = useState('');
@@ -29,13 +31,7 @@ export default function AddRecipePage() {
   };
 
   const handleAddRecipe = async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      alert('You must be logged in');
-      return;
-    }
+    if (!user) return;
     try {
       const { data: recipeData, error: recipeError } = await supabase
         .from('recipes')

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { UserProvider } from '@/context/UserContext';
+import { GoalsProvider } from '@/context/GoalsContext';
+import { TodayMealsProvider } from '@/context/TodayMealsContext';
 import ClientLayout from './ClientLayout';
 
 export const metadata: Metadata = {
@@ -13,7 +15,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body className="bg-[#F7F9F8] text-[#1F2937]">
         <UserProvider>
-          <ClientLayout>{children}</ClientLayout>
+          <GoalsProvider>
+            <TodayMealsProvider>
+              <ClientLayout>{children}</ClientLayout>
+            </TodayMealsProvider>
+          </GoalsProvider>
         </UserProvider>
       </body>
     </html>

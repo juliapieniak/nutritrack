@@ -2,81 +2,40 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { PlannedMeal } from "@/types/planned-meal.types";
-import {Recipe, RecipeStep} from '@/types/recipe.types';
+import type { Recipe, RecipeStep } from '@/types/recipe.types';
 import { useUser } from '@/context/UserContext';
+import { useGoals } from '@/context/GoalsContext';
+import { useTodayMeals } from '@/context/TodayMealsContext';
 
 export default function DashboardPage() {
   const { user } = useUser();
-  const today = new Date().toISOString().split('T')[0];
-  const [meals, setMeals] = useState<PlannedMeal[]>([]);
-  const [goals, setGoals] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const { goals, loading: goalsLoading } = useGoals();
+  const { meals, loading: mealsLoading } = useTodayMeals();
   const [streak, setStreak] = useState(0);
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
   const [recipeSteps, setRecipeSteps] = useState<RecipeStep[]>([]);
 
   useEffect(() => {
     if (!user) return;
-    const fetchDashboard = async () => {
-      const { data: mealsData, error: mealsError } = await supabase
-        .from('planned_meals')
-        .select( ` *, recipe:recipes ( id, name, calories, protein, fat, carbs, is_default ) `)
-        .eq('planned_date', today)
-        .eq('user_id', user.id);
-
-      if (mealsError) {
-        console.error(mealsError);
-      } else {
-        setMeals(mealsData || []);
-      }
-
-      const { data: goalsData,  error: goalsError } = await supabase
-        .from('goals')
-        .select('*')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      if (goalsError) {
-        console.error(goalsError);
-      } else {
-        setGoals(goalsData);
-      }
-      setLoading(false);
-
+    const fetchStreak = async () => {
       const { data: streakData } = await supabase
         .from('planned_meals')
         .select('planned_date')
         .eq('user_id', user.id);
 
-      if (streakData) {const uniqueDates = [
-        ...new Set(
-          streakData.map(
-            (meal) => meal.planned_date
-          )
-        ),
-      ].sort((a, b) =>
-        b.localeCompare(a)
-      );
+      if (streakData) {
+        const uniqueDates = [
+          ...new Set(streakData.map((meal) => meal.planned_date)),
+        ].sort((a, b) => b.localeCompare(a));
 
         let currentStreak = 0;
-
         const currentDate = new Date();
 
         for (let i = 0; i < uniqueDates.length; i++) {
           const checkDate = new Date();
-          checkDate.setDate(
-            currentDate.getDate() - i
-          );
-
-          const formattedDate =
-            checkDate
-              .toISOString()
-              .split('T')[0];
-
-          if (
-            uniqueDates.includes(formattedDate)
-          ) {
+          checkDate.setDate(currentDate.getDate() - i);
+          const formattedDate = checkDate.toISOString().split('T')[0];
+          if (uniqueDates.includes(formattedDate)) {
             currentStreak++;
           } else {
             break;
@@ -84,10 +43,10 @@ export default function DashboardPage() {
         }
 
         setStreak(currentStreak);
-    }}
-
-    fetchDashboard();
-  }, [user, today]);
+      }
+    };
+    fetchStreak();
+  }, [user]);
 
   const totalCalories = meals.reduce((sum, meal) => sum + meal.recipe.calories, 0);
   const totalProtein = meals.reduce((sum, meal) => sum + meal.recipe.protein, 0);
@@ -99,7 +58,7 @@ export default function DashboardPage() {
   const fatProgress = goals ? (totalFat / goals.fat_target) * 100 : 0;
   const carbsProgress = goals ? (totalCarbs / goals.carbs_target) * 100 : 0;
 
-  if (loading) {
+  if (mealsLoading || goalsLoading) {
     return <div className="p-8">Loading...</div>;
   }
 
@@ -127,7 +86,6 @@ export default function DashboardPage() {
           </div>
 
           {/* TOP STATS */}
-
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="bg-white border border-gray-100 rounded-3xl p-5 shadow-sm">
               <p className="text-sm text-gray-400">Calories</p>
@@ -240,9 +198,7 @@ export default function DashboardPage() {
                 <div className="w-full bg-gray-100 h-3 rounded-full overflow-hidden">
                   <div
                     className="bg-blue-500 h-full rounded-full transition-all duration-500"
-                    style={{
-                      width: `${Math.min(proteinProgress, 100)}%`,
-                    }}
+                    style={{ width: `${Math.min(proteinProgress, 100)}%` }}
                   />
                 </div>
               </div>

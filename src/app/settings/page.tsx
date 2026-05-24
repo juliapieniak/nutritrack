@@ -1,76 +1,60 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useUser } from '@/context/UserContext';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/lib/supabase';
+import { useUser } from '@/context/UserContext';
+import { useGoals } from '@/context/GoalsContext';
 
 export default function SettingsPage() {
   const { user } = useUser();
+  const { goals, refetch: refetchGoals } = useGoals();
+
   const [calories, setCalories] = useState('');
   const [protein, setProtein] = useState('');
   const [fat, setFat] = useState('');
   const [carbs, setCarbs] = useState('');
   const [weight, setWeight] = useState(65);
   const [goal, setGoal] = useState('Maintain');
-  const router = useRouter();
+
+  useEffect(() => {
+    if (!goals) return;
+    setCalories(String(goals.calories_target));
+    setProtein(String(goals.protein_target));
+    setFat(String(goals.fat_target));
+    setCarbs(String(goals.carbs_target));
+  }, [goals]);
 
   const handleSaveGoals = async () => {
     if (!user) return;
 
     const { data: existingGoal } = await supabase
       .from('goals')
-      .select('*')
+      .select('id')
       .eq('user_id', user.id)
       .maybeSingle();
 
-    if (existingGoal) {
-      await supabase
-        .from('goals')
-        .update({
-          calories_target: Number(calories),
-          protein_target: Number(protein),
-          fat_target: Number(fat),
-          carbs_target: Number(carbs),
-          weight,
-          goal_type: goal,
-        })
-        .eq('user_id', user.id);
-    } else {
-      await supabase.from('goals').insert([
-        {
-          user_id: user.id,
-          calories_target: Number(calories),
-          protein_target: Number(protein),
-          fat_target: Number(fat),
-          carbs_target: Number(carbs),
-          weight,
-          goal_type: goal,
-        },
-      ]);
-    }
-    alert('Goals saved!');
-    router.refresh();
-  };
-
-  useEffect(() => {
-    if (!user) return;
-    const fetchGoals = async () => {
-
-      const { data } = await supabase.from('goals').select('*').eq('user_id', user.id).maybeSingle();
-
-      if (data) {
-        setCalories(String(data.calories_target));
-        setProtein(String(data.protein_target));
-        setFat(String(data.fat_target));
-        setCarbs(String(data.carbs_target));
-      }
+    const payload = {
+      user_id: user.id,
+      calories_target: Number(calories),
+      protein_target: Number(protein),
+      fat_target: Number(fat),
+      carbs_target: Number(carbs),
+      weight,
+      goal_type: goal,
     };
-    fetchGoals();
-  }, [user]);
+
+    if (existingGoal) {
+      await supabase.from('goals').update(payload).eq('user_id', user.id);
+    } else {
+      await supabase.from('goals').insert([payload]);
+    }
+
+    await refetchGoals();
+    alert('Goals saved!');
+  };
 
   return (
     <div className="p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
@@ -151,7 +135,14 @@ export default function SettingsPage() {
             <div className="flex gap-4 mt-4 flex-wrap text-sm font-semibold">
               <span className="text-blue-500">
                 Protein:{' '}
-                {Math.round( ((Number(protein || 0) * 4) / Math.max( Number(protein || 0) * 4 + Number(fat || 0) * 9 + Number(carbs || 0) * 4, 1 )) * 100 )} %
+                {Math.round(
+                  ((Number(protein || 0) * 4) /
+                    Math.max(
+                      Number(protein || 0) * 4 + Number(fat || 0) * 9 + Number(carbs || 0) * 4,
+                      1
+                    )) *
+                    100
+                )}%
               </span>
               <span className="text-orange-500">
                 Fat:{' '}
@@ -162,8 +153,7 @@ export default function SettingsPage() {
                       1
                     )) *
                     100
-                )}
-                %
+                )}%
               </span>
               <span className="text-purple-500">
                 Carbs:{' '}
@@ -174,8 +164,7 @@ export default function SettingsPage() {
                       1
                     )) *
                     100
-                )}
-                %
+                )}%
               </span>
             </div>
           </div>
@@ -208,42 +197,22 @@ export default function SettingsPage() {
             <Label className="text-base font-semibold mb-4 block">Your Goal</Label>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {[
-                {
-                  label: 'Lose Weight',
-                  value: 'Lose',
-                  icon: '📉',
-                },
-                {
-                  label: 'Maintain Weight',
-                  value: 'Maintain',
-                  icon: '🎯',
-                },
-                {
-                  label: 'Gain Weight',
-                  value: 'Gain',
-                  icon: '📈',
-                },
+                { label: 'Lose Weight', value: 'Lose', icon: '📉' },
+                { label: 'Maintain Weight', value: 'Maintain', icon: '🎯' },
+                { label: 'Gain Weight', value: 'Gain', icon: '📈' },
               ].map((item) => (
                 <button
                   key={item.value}
                   type="button"
                   onClick={() => setGoal(item.value)}
                   className={`
-                  rounded-3xl
-                  border
-                  p-5
-                  h-28
-                  flex
-                  flex-col
-                  items-center
-                  justify-center
-                  transition-all
-                  ${
-                    goal === item.value
-                      ? 'border-green-500 bg-green-50 text-green-700'
-                      : 'border-gray-200 bg-white hover:bg-gray-50'
-                  }
-                `}
+                    rounded-3xl border p-5 h-28 flex flex-col items-center justify-center transition-all
+                    ${
+                      goal === item.value
+                        ? 'border-green-500 bg-green-50 text-green-700'
+                        : 'border-gray-200 bg-white hover:bg-gray-50'
+                    }
+                  `}
                 >
                   <span className="text-xl mb-2">{item.icon}</span>
                   <span className="font-semibold text-sm">{item.label}</span>

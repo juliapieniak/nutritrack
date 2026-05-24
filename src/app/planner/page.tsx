@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { PlannedMeal } from '@/types/planned-meal.types';
 import { useUser } from '@/context/UserContext';
+import { useTodayMeals } from '@/context/TodayMealsContext';
 import { DayPicker } from 'react-day-picker';
 import { Search, Plus, X } from 'lucide-react';
 import { Recipe } from '@/types/recipe.types';
@@ -14,6 +15,8 @@ const normalizeDate = (d: string | Date) => {
 
 export default function PlannerPage() {
   const { user } = useUser();
+  const { refetch: refetchTodayMeals } = useTodayMeals();
+  const today = new Date().toISOString().split('T')[0];
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [plannedMeals, setPlannedMeals] = useState<PlannedMeal[]>([]);
@@ -39,6 +42,7 @@ export default function PlannerPage() {
     }
     await fetchPlannedMeals(selectedDate);
     await fetchMonthlyMeals();
+    if (selectedDate === today) await refetchTodayMeals();
     setIsRecipeModalOpen(false);
     setSearchQuery('');
   };
@@ -132,6 +136,7 @@ export default function PlannerPage() {
       await fetchPlannedMeals(selectedDate);
     }
     await fetchMonthlyMeals();
+    if (selectedDate === today) await refetchTodayMeals();
   };
 
   const handleMealTypeChange = async (mealId: string, mealType: string) => {

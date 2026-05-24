@@ -1,41 +1,21 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter, usePathname } from 'next/navigation';
 import { useUser } from '@/context/UserContext';
+import { useGoals } from '@/context/GoalsContext';
+import { useTodayMeals } from '@/context/TodayMealsContext';
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const { user } = useUser();
-  const [goalCalories, setGoalCalories] = useState(0);
-  const [todayCalories, setTodayCalories] = useState(0);
+  const { goals } = useGoals();
+  const { meals: todayMeals } = useTodayMeals();
   const router = useRouter();
   const pathname = usePathname();
 
-  useEffect(() => {
-    if (!user) return;
-    const fetchSidebarData = async () => {
-      const today = new Date().toISOString().split('T')[0];
-      const { data: goalsData } = await supabase
-        .from('goals')
-        .select('calories_target')
-        .eq('user_id', user.id)
-        .maybeSingle();
-      if (goalsData) setGoalCalories(goalsData.calories_target || 0);
-
-      const { data: mealsData } = await supabase
-        .from('planned_meals')
-        .select(`recipe:recipes (calories)`)
-        .eq('user_id', user.id)
-        .eq('planned_date', today);
-      if (mealsData) {
-        const total = mealsData.reduce((sum, meal: any) => sum + (meal.recipe?.calories || 0), 0);
-        setTodayCalories(total);
-      }
-    };
-    fetchSidebarData();
-  }, [user]);
+  const goalCalories = goals?.calories_target ?? 0;
+  const todayCalories = todayMeals.reduce((sum, meal) => sum + (meal.recipe?.calories ?? 0), 0);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -122,9 +102,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
                 <div
                   className="h-full bg-white rounded-full transition-all"
                   style={{
-                    width: `${
-                      goalCalories ? Math.min((todayCalories / goalCalories) * 100, 100) : 0
-                    }%`,
+                    width: `${goalCalories ? Math.min((todayCalories / goalCalories) * 100, 100) : 0}%`,
                   }}
                 />
               </div>

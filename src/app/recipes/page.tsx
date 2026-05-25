@@ -58,7 +58,7 @@ export default function RecipesPage() {
   }, [selectedRecipe]);
 
   const handleUpdateRecipe = async () => {
-    if (!selectedRecipe) return;
+    if (!selectedRecipe || selectedRecipe.is_default) return;
     const { error } = await supabase
       .from('recipes')
       .update({
@@ -77,21 +77,21 @@ export default function RecipesPage() {
       prev.map((recipe) =>
         recipe.id === selectedRecipe.id
           ? {
-              ...recipe,
-              name: editName,
-              calories: Number(editCalories),
-              protein: Number(editProtein),
-              fat: Number(editFat),
-              carbs: Number(editCarbs),
-            }
-          : recipe
-      )
+            ...recipe,
+            name: editName,
+            calories: Number(editCalories),
+            protein: Number(editProtein),
+            fat: Number(editFat),
+            carbs: Number(editCarbs),
+          }
+          : recipe,
+      ),
     );
     setSelectedRecipe(null);
   };
 
   const handleDeleteRecipe = async () => {
-    if (!selectedRecipe) return;
+    if (!selectedRecipe || selectedRecipe.is_default) return;
     const confirmed = confirm('Are you sure you want to delete this recipe?');
     if (!confirmed) return;
     const { error } = await supabase.from('recipes').delete().eq('id', selectedRecipe.id);
@@ -130,8 +130,14 @@ export default function RecipesPage() {
           >
             <div className="flex items-start justify-between">
               <div>
-                <h2 className="text-2xl font-bold">{recipe.name}</h2>
-                <p className="text-sm text-gray-400 mt-1">Custom recipe</p>
+                <div className="flex flex-col gap-2 flex-wrap">
+                  <h2 className="text-2xl font-bold">{recipe.name}</h2>
+                  {recipe.is_default && (
+                    <span className="text-xs font-medium px-3 py-1 rounded-full bg-green-100 text-green-700">
+                      System recipe
+                    </span>
+                  )}
+                </div>
               </div>
               <div className="bg-black text-white px-4 py-2 rounded-2xl">
                 <p className="text-sm opacity-70">Calories</p>
@@ -226,18 +232,20 @@ export default function RecipesPage() {
               </div>
             </div>
             <div className="flex justify-between mt-6">
-              <button
-                onClick={handleDeleteRecipe}
-                className="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-2xl transition"
-              >
-                Delete
-              </button>
-              <button
-                onClick={handleUpdateRecipe}
-                className="bg-black hover:bg-gray-800 text-white px-6 py-3 rounded-2xl transition"
-              >
-                Save Changes
-              </button>
+              {!selectedRecipe?.is_default && (
+                <button
+                  onClick={handleDeleteRecipe}
+                  className="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-2xl transition"
+                >
+                  Delete
+                </button>)}
+              {!selectedRecipe?.is_default && (
+                <button
+                  onClick={handleUpdateRecipe}
+                  className="bg-black hover:bg-gray-800 text-white px-6 py-3 rounded-2xl transition"
+                >
+                  Save Changes
+                </button>)}
             </div>
           </div>
         </div>

@@ -7,6 +7,14 @@ import { useUser } from '@/context/UserContext';
 import { useGoals } from '@/context/GoalsContext';
 import { useTodayMeals } from '@/context/TodayMealsContext';
 
+export const layoutLinks: { label: string; path: string }[] = [
+  { label: 'Dashboard', path: '/' },
+  { label: 'Recipes', path: '/recipes' },
+  { label: 'Planner', path: '/planner' },
+  { label: 'Add Recipe', path: '/add-recipe' },
+  { label: 'Goals', path: '/settings' },
+];
+
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const { user } = useUser();
   const { goals } = useGoals();
@@ -28,69 +36,31 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
   return (
     <div className="flex h-screen overflow-hidden">
-      <aside className="w-[260px] bg-white border-r border-gray-100 flex flex-col justify-between px-5 py-6">
+      <aside className="w-65 bg-white border-r border-gray-100 flex flex-col justify-between px-5 py-6">
         <div>
           <div className="mb-10">
             <h1 className="text-3xl font-bold text-green-600">NutriTrack</h1>
             <p className="text-sm text-gray-400 mt-1">Your meal planner</p>
           </div>
-
           <nav className="flex flex-col gap-2">
-            <Link
-              href="/"
-              className={`px-4 py-3 rounded-xl transition font-medium ${
-                pathname === '/'
-                  ? 'bg-green-100 text-green-700'
-                  : 'hover:bg-gray-100 text-gray-700'
-              }`}
-            >
-              Dashboard
-            </Link>
-            <Link
-              href="/recipes"
-              className={`px-4 py-3 rounded-xl transition font-medium ${
-                pathname === '/recipes'
-                  ? 'bg-green-100 text-green-700'
-                  : 'hover:bg-gray-100 text-gray-700'
-              }`}
-            >
-              Recipes
-            </Link>
-            <Link
-              href="/planner"
-              className={`px-4 py-3 rounded-xl transition font-medium ${
-                pathname === '/planner'
-                  ? 'bg-green-100 text-green-700'
-                  : 'hover:bg-gray-100 text-gray-700'
-              }`}
-            >
-              Planner
-            </Link>
-            <Link
-              href="/add-recipe"
-              className={`px-4 py-3 rounded-xl transition font-medium ${
-                pathname === '/add-recipe'
-                  ? 'bg-green-100 text-green-700'
-                  : 'hover:bg-gray-100 text-gray-700'
-              }`}
-            >
-              Add Recipe
-            </Link>
-            <Link
-              href="/settings"
-              className={`px-4 py-3 rounded-xl transition font-medium ${
-                pathname === '/settings'
-                  ? 'bg-green-100 text-green-700'
-                  : 'hover:bg-gray-100 text-gray-700'
-              }`}
-            >
-              Goals
-            </Link>
+            {layoutLinks.map((layoutLink) => (
+              <Link
+                key={layoutLink.label}
+                href={layoutLink.path}
+                className={`px-4 py-3 rounded-xl transition font-medium ${
+                  pathname === layoutLink.path
+                    ? 'bg-green-100 text-green-700'
+                    : 'hover:bg-gray-100 text-gray-700'
+                }`}
+              >
+                {layoutLink.label}
+              </Link>
+            ))}
           </nav>
         </div>
 
         <div className="space-y-4">
-          <div className="bg-gradient-to-br from-green-500 to-emerald-600 text-white rounded-3xl p-5 shadow-lg">
+          <div className="bg-linear-to-br from-green-500 to-emerald-600 text-white rounded-3xl p-5 shadow-lg">
             <p className="text-sm opacity-80">Daily Goal</p>
             <h2 className="text-3xl font-bold mt-2">{goalCalories} kcal</h2>
             <div className="mt-5">
@@ -111,7 +81,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
           <div className="bg-white border border-gray-100 rounded-2xl p-4">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-full bg-green-500 text-white flex items-center justify-center font-bold">
+              <div
+                className="w-10 h-10 rounded-full bg-green-500 text-white flex items-center justify-center font-bold">
                 {user?.email?.charAt(0).toUpperCase()}
               </div>
               <div className="overflow-hidden">

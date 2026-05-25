@@ -103,7 +103,7 @@ export default function PlannerPage() {
 
   const filteredRecipes = useMemo(
     () => recipes.filter((recipe) => recipe.name.toLowerCase().includes(searchQuery.toLowerCase())),
-    [recipes, searchQuery]
+    [recipes, searchQuery],
   );
 
   const totalCalories = plannedMeals.reduce((sum, meal) => sum + meal.recipe.calories, 0);
@@ -216,7 +216,7 @@ export default function PlannerPage() {
             today: 'bg-green-100',
             month_caption: 'flex justify-between items-center mb-8 relative',
             caption_label: 'text-2xl font-bold',
-            nav: 'absolute right-0 flex items-center gap-2',
+            nav: 'absolute right-0 flex items-center gap-2 z-10',
             button_previous:
               'h-10 w-10 rounded-2xl border border-gray-200 hover:bg-gray-100 transition',
             button_next:
@@ -257,10 +257,10 @@ export default function PlannerPage() {
                       onClick={() => setSelectedMealType(type)}
                       className={`px-5 py-3 rounded-2xl border transition-all font-medium capitalize
                        ${
-                         selectedMealType === type
-                           ? 'bg-black text-white border-black'
-                           : 'bg-white border-gray-200 hover:bg-gray-50'
-                       }
+                        selectedMealType === type
+                          ? 'bg-black text-white border-black'
+                          : 'bg-white border-gray-200 hover:bg-gray-50'
+                      }
                         `}
                     >
                       {type}
@@ -413,7 +413,8 @@ export default function PlannerPage() {
                         >
                           <div className="flex items-start justify-between mb-8">
                             <h3 className="text-2xl font-bold leading-tight pr-4">{recipe.name}</h3>
-                            <div className="bg-green-100 text-green-700 px-5 py-3 rounded-2xl font-bold text-xl whitespace-nowrap">
+                            <div
+                              className="bg-green-100 text-green-700 px-5 py-3 rounded-2xl font-bold text-xl whitespace-nowrap">
                               {recipe.calories} kcal
                             </div>
                           </div>

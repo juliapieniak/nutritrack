@@ -1,36 +1,209 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NutriTrack 🍎
 
-## Getting Started
+*Live version: https://nutritrack-ui.vercel.app/*
 
-First, run the development server:
+
+NutriTrack is a web application designed to help users manage their diet in a simple and integrated way.  
+The system allows users to plan meals, track nutritional goals, manage recipes, and monitor progress in a dashboard.
+
+The project was created as a demo full-stack web application using modern web technologies.
+
+---
+
+## Features
+
+### 🔐 Authentication
+- User registration
+- User login/logout
+- Secure authentication handled by Supabase
+- Row Level Security (RLS) protecting user data
+
+---
+
+### 👤 User Goals & Profile
+- Set daily calorie target
+- Define macronutrient distribution (protein, fats, carbs)
+- Update body weight
+- Select dietary goal:
+  - weight loss (reduction)
+  - maintenance
+  - muscle gain
+
+---
+
+### 🍽️ Recipes
+- Create personal custom recipes
+- Edit own recipes
+- Delete own recipes
+- Access built-in default recipe database (managed by Admin directly in Supabase)
+
+---
+
+### 📅 Meal Planner
+- Add meals to specific day via modal popup
+- Assign meals to meal types:
+  - breakfast
+  - lunch
+  - dinner
+  - snack
+- Move meals between meal types
+- Remove meals from planner
+- Calendar-based view
+- Meal search functionality
+
+---
+
+### 📊 Dashboard
+- Calorie progress tracking (progress bar)
+- Macronutrient progress tracking
+- Daily summary of calorie intake
+- Goal tracking system
+- Planned meals overview
+- Streak tracking
+
+---
+
+## Tech Stack
+
+### Frontend
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+
+### Backend (BaaS)
+- Supabase
+  - PostgreSQL database
+  - Authentication
+  - Row Level Security (RLS)
+
+### Deployment
+- Vercel
+
+---
+
+## Environment Variables
+
+Create a `.env.local` file:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+```
+
+---
+
+## Installation & Setup
+
+```bash
+git clone git@github.com:juliapieniak/nutritrack-ui.git
+cd nutritrack
+npm install
+```
+
+## Scripts
+```bash
+npm run dev      # start development server
+npm run build    # production build
+npm run start    # run production build
+```
+
+## Supabase Setup
+
+See [`src/lib/supabase/SUPABASE.md`](src/lib/supabase/SUPABASE.md) for full setup instructions.
+
+---
+
+## Running the Application
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Application will be available at: http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project Structure
 
-## Learn More
+```text
+src/
+ ┣ app/            # application routes (Next.js App Router)
+ ┣ components/     # reusable UI components
+ ┣ context/        # global state management (React Context)
+ ┣ lib/            # Supabase client configuration
+ ┣ types/          # TypeScript types
+```
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Database Architecture
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Database schema and initial seed data are included in the project:
 
-## Deploy on Vercel
+```text
+src/lib/supabase/migrations/
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Included files:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+20260526_init.sql – database schema and RLS policies
+20260526_seed.sql – default recipe dataset
+```
+
+---
+## Documentation & UML Diagrams
+
+Project documentation includes UML and architecture diagrams created using PlantUML.
+
+The diagrams are located in the `docs/` directory:
+
+```text
+docs/
+ ┣ auth-flow.puml
+ ┣ component-architecture.puml
+ ┣ context-flow.puml
+ ┣ data-model.puml
+ ┗ page-navigation.puml
+```
+
+### Diagram descriptions
+
+| File | Description                                       |
+|---|---------------------------------------------------|
+| `auth-flow.puml` | User authentication and authorization flow.       |
+| `component-architecture.puml` | Application component structure and relationships |
+| `context-flow.puml` | React Context state management flow               |
+| `data-model.puml` | Database entities and relationships               |
+| `page-navigation.puml` | Navigation flow between application pages         |
+
+Diagrams can be rendered using PlantUML-compatible tools or IDE extensions.
+
+---
+
+### Key characteristics:
+- Each user has isolated data via RLS policies
+- Data is structured around:
+  - user goals
+  - planned meals
+  - recipes steps
+  - recipes
+
+### Note:
+Database schema was configured directly in Supabase dashboard.
+
+---
+
+## Security
+
+- Authentication via Supabase Auth
+- Row Level Security ensures user data isolation
+- Only authenticated users can access personal data
+
+---
+
+## Deployment
+
+The application is deployed using Vercel:
+
+- automatic deployment from Git repository
+- production build handled by Next.js

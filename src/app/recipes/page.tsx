@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Recipe, RecipeStep } from '@/types/recipe.types';
+import { X } from 'lucide-react';
 
 export default function RecipesPage() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
@@ -15,6 +16,7 @@ export default function RecipesPage() {
   const [editFat, setEditFat] = useState('');
   const [editCarbs, setEditCarbs] = useState('');
   const [recipeSteps, setRecipeSteps] = useState<RecipeStep[]>([]);
+  const isSystemRecipe = selectedRecipe?.is_default;
 
   useEffect(() => {
     const fetchRecipes = async () => {
@@ -126,7 +128,7 @@ export default function RecipesPage() {
           <div
             key={recipe.id}
             onClick={() => setSelectedRecipe(recipe)}
-            className="cursor-pointer bg-white border border-gray-100 rounded-3xl p-6 shadow-sm  hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+            className="cursor-pointer bg-white border border-gray-100 rounded-3xl p-6 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
           >
             <div className="flex items-start justify-between">
               <div>
@@ -166,58 +168,99 @@ export default function RecipesPage() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white p-8 rounded-[32px] w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl">
             {' '}
-            <div className="flex justify-between items-center">
-              <div>
+            <div className="flex justify-between items-center gap-4">
+              <div className="space-y-2">
                 <p className="text-sm text-gray-400">Recipe details</p>
-                <h2 className="text-4xl font-bold mt-1">{selectedRecipe.name}</h2>
+                <h2 className="text-4xl font-bold leading-tight">{selectedRecipe.name}</h2>
+                {isSystemRecipe && (
+                  <span
+                    className="inline-flex text-xs font-medium px-3 py-1 rounded-full bg-green-100 text-green-700 w-fit">
+                    System recipe
+                  </span>
+                )}
               </div>
-              <button onClick={() => setSelectedRecipe(null)}>X</button>
+              <button
+                onClick={() => setSelectedRecipe(null)}
+                className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition"
+              >
+                <X size={20} />
+              </button>
             </div>
             <div className="mt-4">
               <div className="space-y-4 mt-4">
-                <input
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  className=" w-full bg-gray-50 border border-gray-200 rounded-2xl p-4 focus:outline-none focus:ring-2 focus:ring-black"
-                />
+                {!isSystemRecipe && (
+                  <input
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    className=" w-full bg-gray-50 border border-gray-200 rounded-2xl p-4 focus:outline-none focus:ring-2 focus:ring-black"
+                  />
+                )}
 
-                <input
-                  type="number"
-                  value={editCalories}
-                  onChange={(e) => setEditCalories(e.target.value)}
-                  className=" w-full bg-gray-50 border border-gray-200 rounded-2xl p-4 focus:outline-none focus:ring-2 focus:ring-black"
-                  placeholder="Calories"
-                />
-
-                <div className="grid grid-cols-3 gap-3">
+                {isSystemRecipe ? (
+                  <div className="bg-black text-white px-4 py-3 rounded-2xl w-fit">
+                    <p className="text-xs opacity-70">Calories</p>
+                    <p className="font-bold text-lg">{selectedRecipe.calories}</p>
+                  </div>
+                ) : (
                   <input
                     type="number"
-                    value={editProtein}
-                    onChange={(e) => setEditProtein(e.target.value)}
-                    className="border rounded-lg p-2"
-                    placeholder="Protein"
+                    value={editCalories}
+                    onChange={(e) => setEditCalories(e.target.value)}
+                    className=" w-full bg-gray-50 border border-gray-200 rounded-2xl p-4 focus:outline-none focus:ring-2 focus:ring-black"
+                    placeholder="Calories"
                   />
-                  <input
-                    type="number"
-                    value={editFat}
-                    onChange={(e) => setEditFat(e.target.value)}
-                    className="border rounded-lg p-2"
-                    placeholder="Fat"
-                  />
-                  <input
-                    type="number"
-                    value={editCarbs}
-                    onChange={(e) => setEditCarbs(e.target.value)}
-                    className="border rounded-lg p-2"
-                    placeholder="Carbs"
-                  />
-                </div>
-              </div>
+                )}
+                {isSystemRecipe ? (
+                  <div className="grid grid-cols-3 gap-3 mt-2">
+                    <div className="p-3 bg-blue-50 rounded-2xl">
+                      <p className="text-xs text-blue-500 font-medium">Protein</p>
+                      <p className="text-lg font-bold">{selectedRecipe.protein}g</p>
+                    </div>
 
-              <div className="flex gap-4 mt-2">
-                <span>P: {selectedRecipe.protein}g</span>
-                <span>F: {selectedRecipe.fat}g</span>
-                <span>C: {selectedRecipe.carbs}g</span>
+                    <div className="p-3 bg-yellow-50 rounded-2xl">
+                      <p className="text-xs text-yellow-600 font-medium">Fat</p>
+                      <p className="text-lg font-bold">{selectedRecipe.fat}g</p>
+                    </div>
+
+                    <div className="p-3 bg-green-50 rounded-2xl">
+                      <p className="text-xs text-green-600 font-medium">Carbs</p>
+                      <p className="text-lg font-bold">{selectedRecipe.carbs}g</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="flex flex-col gap-2">
+                      Protein:
+                      <input
+                        type="number"
+                        value={editProtein}
+                        onChange={(e) => setEditProtein(e.target.value)}
+                        className="border rounded-lg p-2"
+                        placeholder="Protein"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      Fat:
+                      <input
+                        type="number"
+                        value={editFat}
+                        onChange={(e) => setEditFat(e.target.value)}
+                        className="border rounded-lg p-2"
+                        placeholder="Fat"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      Carbs:
+                      <input
+                        type="number"
+                        value={editCarbs}
+                        onChange={(e) => setEditCarbs(e.target.value)}
+                        className="border rounded-lg p-2"
+                        placeholder="Carbs"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
             <div className="mt-6">
@@ -238,14 +281,16 @@ export default function RecipesPage() {
                   className="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-2xl transition"
                 >
                   Delete
-                </button>)}
+                </button>
+              )}
               {!selectedRecipe?.is_default && (
                 <button
                   onClick={handleUpdateRecipe}
                   className="bg-black hover:bg-gray-800 text-white px-6 py-3 rounded-2xl transition"
                 >
                   Save Changes
-                </button>)}
+                </button>
+              )}
             </div>
           </div>
         </div>

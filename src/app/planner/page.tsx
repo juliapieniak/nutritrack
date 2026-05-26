@@ -99,7 +99,7 @@ export default function PlannerPage() {
 
   useEffect(() => {
     fetchMonthlyMeals();
-  }, []);
+  }, [user]);
 
   const filteredRecipes = useMemo(
     () => recipes.filter((recipe) => recipe.name.toLowerCase().includes(searchQuery.toLowerCase())),

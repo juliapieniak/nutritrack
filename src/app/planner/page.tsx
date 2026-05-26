@@ -194,33 +194,14 @@ export default function PlannerPage() {
             weekday: 'text-center text-sm font-medium text-gray-400',
             week: 'grid grid-cols-7 gap-3 mb-3',
             day: 'w-full',
-            day_button: `
-              w-full
-              h-[110px]
-              rounded-[28px]
-              border
-              border-gray-100
-              bg-white
-              hover:border-gray-300
-              hover:shadow-sm
-              transition-all
-              text-left
-              p-3
-              flex
-              flex-col
-              items-start
-              justify-between
-              font-semibold
-            `,
+            day_button: ' w-full h-[110px] rounded-[28px] border border-gray-100 bg-white hover:border-gray-300 hover:shadow-sm transition-all text-left p-3 flex flex-col items-start justify-between font-semibold ',
             selected: `bg-black text-white border-black hover:bg-black`,
-            today: 'bg-green-100',
+            today: 'day-today',
             month_caption: 'flex justify-between items-center mb-8 relative',
             caption_label: 'text-2xl font-bold',
             nav: 'absolute right-0 flex items-center gap-2 z-10',
-            button_previous:
-              'h-10 w-10 rounded-2xl border border-gray-200 hover:bg-gray-100 transition',
-            button_next:
-              'h-10 w-10 rounded-2xl border border-gray-200 hover:bg-gray-100 transition',
+            button_previous: 'h-10 w-10 rounded-2xl border border-gray-200 hover:bg-gray-100 transition',
+            button_next: 'h-10 w-10 rounded-2xl border border-gray-200 hover:bg-gray-100 transition',
           }}
           formatters={{
             formatDay: (date) => {

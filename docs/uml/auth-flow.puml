@@ -1,0 +1,68 @@
+@startuml auth-flow
+title NutriTrack — Authentication Flow
+
+skinparam backgroundColor #F7F9F8
+skinparam sequenceMessageAlign center
+skinparam sequence {
+  ActorBackgroundColor #F0FDF4
+  ActorBorderColor #86EFAC
+  ParticipantBackgroundColor White
+  ParticipantBorderColor #CBD5E1
+  LifeLineBorderColor #CBD5E1
+  ArrowColor #374151
+}
+
+actor User
+participant "Browser" as Browser
+participant "proxy.ts\n(Server)" as Proxy
+participant "Supabase Auth" as Auth
+participant "UserContext\n(Client)" as UserCtx
+participant "GoalsContext\n(Client)" as GoalsCtx
+participant "TodayMealsContext\n(Client)" as MealsCtx
+
+== Protected Route Access (unauthenticated) ==
+
+User -> Browser : navigate to /
+Browser -> Proxy : GET /
+Proxy -> Auth : getSession() [server]
+Auth --> Proxy : session = null
+Proxy --> Browser : 307 redirect → /auth
+Browser -> Browser : render AuthPage
+
+== Login ==
+
+User -> Browser : enter email + password
+Browser -> Auth : signInWithPassword(email, pw)
+Auth --> Browser : session + user
+Browser -> Browser : window.location.href = "/"
+
+== App Bootstrap (authenticated) ==
+
+Browser -> Proxy : GET /
+Proxy -> Auth : getSession() [server]
+Auth --> Proxy : session valid
+Proxy --> Browser : 200 OK → render page
+
+Browser -> UserCtx : mount
+UserCtx -> Auth : getUser() [client]
+Auth --> UserCtx : user object (A)
+UserCtx -> UserCtx : setUser(A)
+
+Auth -> UserCtx : onAuthStateChange\n(INITIAL_SESSION, session)
+UserCtx -> UserCtx : setUser → same id as A,\nreturn prev (no re-render)
+
+UserCtx -> GoalsCtx : user changed → refetch()
+GoalsCtx -> GoalsCtx : fetch goals from DB
+
+UserCtx -> MealsCtx : user changed → refetch()
+MealsCtx -> MealsCtx : fetch today's meals from DB
+
+== Logout ==
+
+User -> Browser : click Logout
+Browser -> Auth : signOut()
+Auth -> UserCtx : onAuthStateChange\n(SIGNED_OUT, null)
+UserCtx -> Browser : router.push('/auth')
+Browser -> Browser : render AuthPage
+
+@enduml

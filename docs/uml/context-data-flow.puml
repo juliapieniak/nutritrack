@@ -1,0 +1,102 @@
+@startuml context-data-flow
+title NutriTrack — Context Provider Data Flow
+
+skinparam backgroundColor #F7F9F8
+skinparam ArrowColor #374151
+skinparam NoteBackgroundColor #FFFBEB
+skinparam NoteBorderColor #FCD34D
+skinparam component {
+  BackgroundColor White
+  BorderColor #CBD5E1
+  FontColor #1F2937
+}
+skinparam package {
+  BackgroundColor #F0FDF4
+  BorderColor #86EFAC
+  FontColor #166534
+}
+skinparam database {
+  BackgroundColor #EFF6FF
+  BorderColor #93C5FD
+  FontColor #1E40AF
+}
+skinparam rectangle {
+  BackgroundColor #F8FAFC
+  BorderColor #E2E8F0
+  FontColor #374151
+}
+
+' ── External ──────────────────────────────────────────────────
+database "Supabase Auth" as Auth
+database "Supabase DB" as DB
+
+' ── Services ──────────────────────────────────────────────────
+component "goalService" as GoalSvc
+component "mealService" as MealSvc
+
+GoalSvc --> DB : fetchGoals(userId)
+MealSvc --> DB : fetchTodayMeals(userId)
+
+' ── Providers ─────────────────────────────────────────────────
+package "UserProvider  [root]" as UP {
+  component "UserContext" as UC
+  note right of UC
+    exposes:
+    • user: User | null
+    • loading: boolean
+  end note
+}
+
+package "GoalsProvider  [child of UserProvider]" as GP {
+  component "GoalsContext" as GC
+  note right of GC
+    exposes:
+    • goals: Goals | null
+    • loading: boolean
+    • refetch(): Promise<void>
+  end note
+}
+
+package "TodayMealsProvider  [child of GoalsProvider]" as TMP {
+  component "TodayMealsContext" as TMC
+  note right of TMC
+    exposes:
+    • meals: PlannedMeal[]
+    • loading: boolean
+    • refetch(): Promise<void>
+  end note
+}
+
+' ── Provider wiring ───────────────────────────────────────────
+Auth --> UC : getUser() on mount\nonAuthStateChange() listener
+UC --> GC : useUser() - user change\nautomatically triggers refetch
+UC --> TMC : useUser() - user change\nautomatically triggers refetch
+GC --> GoalSvc : fetchGoals(user.id)
+TMC --> MealSvc : fetchTodayMeals(user.id)
+
+' ── Consumers ─────────────────────────────────────────────────
+rectangle "ClientLayout (Sidebar)" as CL
+rectangle "Dashboard" as Dash
+rectangle "PlannerPage" as Planner
+rectangle "SettingsPage" as Settings
+rectangle "RecipesPage" as Recipes
+rectangle "AddRecipePage" as AddRecipe
+
+UC --> CL : user\n(avatar, email, logout)
+GC --> CL : goals\n(daily kcal goal + progress bar)
+TMC --> CL : meals\n(calories eaten today)
+
+UC --> Dash : user
+GC --> Dash : goals, loading
+TMC --> Dash : meals, loading
+
+UC --> Planner : user\n(meal ownership)
+TMC --> Planner : refetch()\n← called after add / delete meal
+
+UC --> Settings : user
+GC --> Settings : goals, refetch()\n← called after saving goals
+
+UC --> Recipes : user\n(own vs default recipes)
+UC --> AddRecipe : user\n(sets owner on save)
+
+@enduml

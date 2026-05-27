@@ -68,4 +68,4 @@ next-env.d.ts
 # Playwright
 /playwright-report/
 /test-results/
-src/tests/e2e/.auth-state.json
+test/e2e/.auth-state.json

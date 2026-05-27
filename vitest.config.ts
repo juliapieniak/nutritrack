@@ -9,7 +9,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
-    setupFiles: './src/tests/setup.ts',
+    setupFiles: './test/setup.ts',
     exclude: ['**/node_modules/**', '**/e2e/**'],
     env: {
       NEXT_PUBLIC_SUPABASE_URL: 'https://test.supabase.co',

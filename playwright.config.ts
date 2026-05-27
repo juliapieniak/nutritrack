@@ -1,10 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 import path from 'path';
 
-const AUTH_STATE_FILE = path.join(__dirname, 'src/tests/e2e/.auth-state.json');
+const AUTH_STATE_FILE = path.join(__dirname, 'test/e2e/.auth-state.json');
 
 export default defineConfig({
-  testDir: './src/tests/e2e',
+  testDir: './test/e2e',
   fullyParallel: true,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,

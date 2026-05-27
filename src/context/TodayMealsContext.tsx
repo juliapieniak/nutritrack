@@ -29,7 +29,10 @@ export function TodayMealsProvider({ children }: { children: React.ReactNode }) 
   }, [user]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     refetch().finally(() => setLoading(false));
   }, [user, refetch]);

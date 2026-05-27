@@ -64,3 +64,8 @@ Thumbs.db
 
 # typescript
 next-env.d.ts
+
+# Playwright
+/playwright-report/
+/test-results/
+src/tests/e2e/.auth-state.json

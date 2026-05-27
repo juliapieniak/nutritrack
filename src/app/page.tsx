@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { fetchPlannedDates } from '@/services/mealService';
 import { fetchRecipeSteps } from '@/services/recipeService';
+import { calculateStreak } from '@/utils/streak';
+import { calculateProgress, calculateRemaining } from '@/utils/nutrition';
 import type { Recipe, RecipeStep } from '@/types/recipe.types';
 import { useUser } from '@/context/UserContext';
 import { useGoals } from '@/context/GoalsContext';
@@ -21,20 +23,7 @@ export default function DashboardPage() {
     const loadStreak = async () => {
       try {
         const dates = await fetchPlannedDates(user.id);
-        const uniqueDates = [...new Set(dates)].sort((a, b) => b.localeCompare(a));
-        let currentStreak = 0;
-        const currentDate = new Date();
-        for (let i = 0; i < uniqueDates.length; i++) {
-          const checkDate = new Date();
-          checkDate.setDate(currentDate.getDate() - i);
-          const formattedDate = checkDate.toISOString().split('T')[0];
-          if (uniqueDates.includes(formattedDate)) {
-            currentStreak++;
-          } else {
-            break;
-          }
-        }
-        setStreak(currentStreak);
+        setStreak(calculateStreak(dates));
       } catch (err) {
         console.error(err);
       }
@@ -46,11 +35,11 @@ export default function DashboardPage() {
   const totalProtein = meals.reduce((sum, meal) => sum + meal.recipe.protein, 0);
   const totalFat = meals.reduce((sum, meal) => sum + meal.recipe.fat, 0);
   const totalCarbs = meals.reduce((sum, meal) => sum + meal.recipe.carbs, 0);
-  const remainingCalories = goals ? goals.calories_target - totalCalories : 0;
-  const caloriesProgress = goals ? (totalCalories / goals.calories_target) * 100 : 0;
-  const proteinProgress = goals ? (totalProtein / goals.protein_target) * 100 : 0;
-  const fatProgress = goals ? (totalFat / goals.fat_target) * 100 : 0;
-  const carbsProgress = goals ? (totalCarbs / goals.carbs_target) * 100 : 0;
+  const remainingCalories = goals ? calculateRemaining(totalCalories, goals.calories_target) : 0;
+  const caloriesProgress = goals ? calculateProgress(totalCalories, goals.calories_target) : 0;
+  const proteinProgress = goals ? calculateProgress(totalProtein, goals.protein_target) : 0;
+  const fatProgress = goals ? calculateProgress(totalFat, goals.fat_target) : 0;
+  const carbsProgress = goals ? calculateProgress(totalCarbs, goals.carbs_target) : 0;
 
   if (mealsLoading || goalsLoading) {
     return <div className="p-8">Loading...</div>;
@@ -113,7 +102,7 @@ export default function DashboardPage() {
                 <div className="w-full bg-gray-100 rounded-full h-4 overflow-hidden">
                   <div
                     className="bg-black h-full rounded-full transition-all"
-                    style={{ width: `${Math.min(caloriesProgress, 100)}%` }}
+                    style={{ width: `${caloriesProgress}%` }}
                   />
                 </div>
                 <p className="text-sm text-gray-400 mt-3 text-right">
@@ -188,7 +177,7 @@ export default function DashboardPage() {
                 <div className="w-full bg-gray-100 h-3 rounded-full overflow-hidden">
                   <div
                     className="bg-blue-500 h-full rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min(proteinProgress, 100)}%` }}
+                    style={{ width: `${proteinProgress}%` }}
                   />
                 </div>
               </div>
@@ -205,7 +194,7 @@ export default function DashboardPage() {
                 <div className="w-full bg-gray-100 h-3 rounded-full overflow-hidden">
                   <div
                     className="bg-yellow-500 h-full rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min(fatProgress, 100)}%` }}
+                    style={{ width: `${fatProgress}%` }}
                   />
                 </div>
               </div>
@@ -222,7 +211,7 @@ export default function DashboardPage() {
                 <div className="w-full bg-gray-100 h-3 rounded-full overflow-hidden">
                   <div
                     className="bg-green-500 h-full rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min(carbsProgress, 100)}%` }}
+                    style={{ width: `${carbsProgress}%` }}
                   />
                 </div>
               </div>

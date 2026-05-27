@@ -10,6 +10,7 @@ import {
   type MonthlyMeal,
 } from '@/services/mealService';
 import { fetchRecipes } from '@/services/recipeService';
+import { normalizeDate, getCaloriesForDay } from '@/utils/planner';
 import type { PlannedMeal } from '@/types/planned-meal.types';
 import { useUser } from '@/context/UserContext';
 import { useTodayMeals } from '@/context/TodayMealsContext';
@@ -17,9 +18,6 @@ import { DayPicker } from 'react-day-picker';
 import { Search, Plus, X } from 'lucide-react';
 import { Recipe } from '@/types/recipe.types';
 
-const normalizeDate = (d: string | Date) => {
-  return new Date(d).toLocaleDateString('en-CA');
-};
 
 export default function PlannerPage() {
   const { user } = useUser();
@@ -101,12 +99,6 @@ export default function PlannerPage() {
   const totalProtein = plannedMeals.reduce((sum, meal) => sum + meal.recipe.protein, 0);
   const totalFat = plannedMeals.reduce((sum, meal) => sum + meal.recipe.fat, 0);
   const totalCarbs = plannedMeals.reduce((sum, meal) => sum + meal.recipe.carbs, 0);
-
-  const getCaloriesForDay = (date: string) => {
-    return monthlyMeals
-      .filter((meal) => normalizeDate(meal.planned_date) === date)
-      .reduce((sum, meal) => sum + meal.recipe.calories, 0);
-  };
 
   const groupedMeals = {
     breakfast: plannedMeals.filter((meal) => meal.meal_type === 'breakfast'),
@@ -190,7 +182,7 @@ export default function PlannerPage() {
           formatters={{
             formatDay: (date) => {
               const formattedDate = normalizeDate(date);
-              const calories = getCaloriesForDay(formattedDate);
+              const calories = getCaloriesForDay(monthlyMeals, formattedDate);
               return calories > 0 ? `${date.getDate()}\n${calories} kcal` : `${date.getDate()}`;
             },
           }}

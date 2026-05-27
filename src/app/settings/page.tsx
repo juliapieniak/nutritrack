@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { upsertGoals } from '@/services/goalService';
+import { calculateTotalCalories, calculateMacroPercent } from '@/utils/nutrition';
 import { useUser } from '@/context/UserContext';
 import { useGoals } from '@/context/GoalsContext';
 
@@ -26,6 +27,11 @@ export default function SettingsPage() {
     setFat(String(goals.fat_target));
     setCarbs(String(goals.carbs_target));
   }, [goals]);
+
+  const macroP = Number(protein || 0);
+  const macroF = Number(fat || 0);
+  const macroC = Number(carbs || 0);
+  const macroTotal = calculateTotalCalories(macroP, macroC, macroF);
 
   const handleSaveGoals = async () => {
     if (!user) return;
@@ -118,43 +124,11 @@ export default function SettingsPage() {
           {/* SUMMARY */}
           <div className="bg-gray-50 rounded-3xl p-5 border border-gray-100">
             <p className="text-sm text-gray-500 mb-2">Calculated from macros:</p>
-            <h3 className="text-2xl font-bold">
-              {Number(protein || 0) * 4 + Number(fat || 0) * 9 + Number(carbs || 0) * 4} kcal total
-            </h3>
+            <h3 className="text-2xl font-bold">{macroTotal} kcal total</h3>
             <div className="flex gap-4 mt-4 flex-wrap text-sm font-semibold">
-              <span className="text-blue-500">
-                Protein:{' '}
-                {Math.round(
-                  ((Number(protein || 0) * 4) /
-                    Math.max(
-                      Number(protein || 0) * 4 + Number(fat || 0) * 9 + Number(carbs || 0) * 4,
-                      1
-                    )) *
-                    100
-                )}%
-              </span>
-              <span className="text-orange-500">
-                Fat:{' '}
-                {Math.round(
-                  ((Number(fat || 0) * 9) /
-                    Math.max(
-                      Number(protein || 0) * 4 + Number(fat || 0) * 9 + Number(carbs || 0) * 4,
-                      1
-                    )) *
-                    100
-                )}%
-              </span>
-              <span className="text-purple-500">
-                Carbs:{' '}
-                {Math.round(
-                  ((Number(carbs || 0) * 4) /
-                    Math.max(
-                      Number(protein || 0) * 4 + Number(fat || 0) * 9 + Number(carbs || 0) * 4,
-                      1
-                    )) *
-                    100
-                )}%
-              </span>
+              <span className="text-blue-500">Protein: {calculateMacroPercent(macroP, 4, macroTotal)}%</span>
+              <span className="text-orange-500">Fat: {calculateMacroPercent(macroF, 9, macroTotal)}%</span>
+              <span className="text-purple-500">Carbs: {calculateMacroPercent(macroC, 4, macroTotal)}%</span>
             </div>
           </div>
         </div>

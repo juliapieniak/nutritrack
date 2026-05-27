@@ -1,7 +1,15 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import {
+  fetchPlannedMeals,
+  fetchMonthlyMeals,
+  insertMeal,
+  deleteMeal,
+  updateMealType,
+  type MonthlyMeal,
+} from '@/services/mealService';
+import { fetchRecipes } from '@/services/recipeService';
 import type { PlannedMeal } from '@/types/planned-meal.types';
 import { useUser } from '@/context/UserContext';
 import { useTodayMeals } from '@/context/TodayMealsContext';
@@ -21,84 +29,67 @@ export default function PlannerPage() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [plannedMeals, setPlannedMeals] = useState<PlannedMeal[]>([]);
   const [loading, setLoading] = useState(true);
-  const [monthlyMeals, setMonthlyMeals] = useState<any[]>([]);
+  const [monthlyMeals, setMonthlyMeals] = useState<MonthlyMeal[]>([]);
   const [selectedMealType, setSelectedMealType] = useState('breakfast');
   const [isRecipeModalOpen, setIsRecipeModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleAddMeal = async (recipeId: string) => {
     if (!selectedDate || !user) return;
-    const { error } = await supabase.from('planned_meals').insert([
-      {
-        user_id: user.id,
-        recipe_id: recipeId,
-        planned_date: selectedDate,
-        meal_type: selectedMealType,
-      },
-    ]);
-    if (error) {
-      console.error(error);
-      return;
+    try {
+      await insertMeal({ userId: user.id, recipeId, plannedDate: selectedDate, mealType: selectedMealType });
+      await loadPlannedMeals(selectedDate);
+      await loadMonthlyMeals();
+      if (selectedDate === today) await refetchTodayMeals();
+      setIsRecipeModalOpen(false);
+      setSearchQuery('');
+    } catch (err) {
+      console.error(err);
     }
-    await fetchPlannedMeals(selectedDate);
-    await fetchMonthlyMeals();
-    if (selectedDate === today) await refetchTodayMeals();
-    setIsRecipeModalOpen(false);
-    setSearchQuery('');
   };
 
-  const fetchPlannedMeals = async (date: string) => {
+  const loadPlannedMeals = async (date: string) => {
     if (!user) return;
-    const { data, error } = await supabase
-      .from('planned_meals')
-      .select('*, recipe:recipes (id, name, calories, protein, fat, carbs, is_default)')
-      .eq('planned_date', date)
-      .eq('user_id', user.id);
-    if (error) {
-      console.error(error);
-    } else {
+    try {
+      const data = await fetchPlannedMeals(user.id, date);
       setPlannedMeals(data);
+    } catch (err) {
+      console.error(err);
     }
   };
 
-  const fetchMonthlyMeals = async () => {
+  const loadMonthlyMeals = async () => {
     if (!user) return;
-    const { data, error } = await supabase
-      .from('planned_meals')
-      .select('planned_date, recipe:recipes (calories)')
-      .eq('user_id', user.id);
-    if (error) {
-      console.error(error);
-    } else {
+    try {
+      const data = await fetchMonthlyMeals(user.id);
       setMonthlyMeals(data);
+    } catch (err) {
+      console.error(err);
     }
   };
 
   useEffect(() => {
     if (!user) return;
-    const fetchRecipes = async () => {
-      const { data, error } = await supabase
-        .from('recipes')
-        .select('*')
-        .or(`is_default.eq.true,user_id.eq.${user.id}`)
-        .order('created_at', { ascending: false });
-      if (error) {
-        console.error(error);
-      } else {
+    const loadRecipes = async () => {
+      try {
+        const data = await fetchRecipes(user.id);
         setRecipes(data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
-    fetchRecipes();
+    loadRecipes();
   }, [user]);
 
   useEffect(() => {
     if (!selectedDate) return;
-    fetchPlannedMeals(selectedDate);
+    loadPlannedMeals(selectedDate);
   }, [selectedDate]);
 
   useEffect(() => {
-    fetchMonthlyMeals();
+    loadMonthlyMeals();
   }, [user]);
 
   const filteredRecipes = useMemo(
@@ -127,29 +118,22 @@ export default function PlannerPage() {
   const plannedDays = monthlyMeals.map((meal) => new Date(normalizeDate(meal.planned_date)));
 
   const handleDeleteMeal = async (mealId: string) => {
-    const { error } = await supabase.from('planned_meals').delete().eq('id', mealId);
-    if (error) {
-      console.error(error);
-      return;
+    try {
+      await deleteMeal(mealId);
+      if (selectedDate) await loadPlannedMeals(selectedDate);
+      await loadMonthlyMeals();
+      if (selectedDate === today) await refetchTodayMeals();
+    } catch (err) {
+      console.error(err);
     }
-    if (selectedDate) {
-      await fetchPlannedMeals(selectedDate);
-    }
-    await fetchMonthlyMeals();
-    if (selectedDate === today) await refetchTodayMeals();
   };
 
   const handleMealTypeChange = async (mealId: string, mealType: string) => {
-    const { error } = await supabase
-      .from('planned_meals')
-      .update({ meal_type: mealType })
-      .eq('id', mealId);
-    if (error) {
-      console.error(error);
-      return;
-    }
-    if (selectedDate) {
-      await fetchPlannedMeals(selectedDate);
+    try {
+      await updateMealType(mealId, mealType);
+      if (selectedDate) await loadPlannedMeals(selectedDate);
+    } catch (err) {
+      console.error(err);
     }
   };
 

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { fetchPlannedDates } from '@/services/mealService';
+import { fetchRecipeSteps } from '@/services/recipeService';
 import type { Recipe, RecipeStep } from '@/types/recipe.types';
 import { useUser } from '@/context/UserContext';
 import { useGoals } from '@/context/GoalsContext';
@@ -17,20 +18,12 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!user) return;
-    const fetchStreak = async () => {
-      const { data: streakData } = await supabase
-        .from('planned_meals')
-        .select('planned_date')
-        .eq('user_id', user.id);
-
-      if (streakData) {
-        const uniqueDates = [
-          ...new Set(streakData.map((meal) => meal.planned_date)),
-        ].sort((a, b) => b.localeCompare(a));
-
+    const loadStreak = async () => {
+      try {
+        const dates = await fetchPlannedDates(user.id);
+        const uniqueDates = [...new Set(dates)].sort((a, b) => b.localeCompare(a));
         let currentStreak = 0;
         const currentDate = new Date();
-
         for (let i = 0; i < uniqueDates.length; i++) {
           const checkDate = new Date();
           checkDate.setDate(currentDate.getDate() - i);
@@ -41,11 +34,12 @@ export default function DashboardPage() {
             break;
           }
         }
-
         setStreak(currentStreak);
+      } catch (err) {
+        console.error(err);
       }
     };
-    fetchStreak();
+    loadStreak();
   }, [user]);
 
   const totalCalories = meals.reduce((sum, meal) => sum + meal.recipe.calories, 0);
@@ -144,15 +138,11 @@ export default function DashboardPage() {
                   key={meal.id}
                   onClick={async () => {
                     setSelectedRecipe(meal.recipe);
-                    const { data, error } = await supabase
-                      .from('recipe_steps')
-                      .select('*')
-                      .eq('recipe_id', meal.recipe.id)
-                      .order('step_number');
-                    if (error) {
-                      console.error(error);
-                    } else {
-                      setRecipeSteps(data || []);
+                    try {
+                      const steps = await fetchRecipeSteps(meal.recipe.id);
+                      setRecipeSteps(steps);
+                    } catch (err) {
+                      console.error(err);
                     }
                   }}
                   className="border border-gray-100 rounded-2xl p-4 hover:shadow-md transition cursor-pointer"

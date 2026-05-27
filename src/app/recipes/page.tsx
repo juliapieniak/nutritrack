@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { fetchRecipes, fetchRecipeSteps, updateRecipe, deleteRecipe } from '@/services/recipeService';
+import { useUser } from '@/context/UserContext';
 import { Recipe, RecipeStep } from '@/types/recipe.types';
 import { X } from 'lucide-react';
 
 export default function RecipesPage() {
+  const { user } = useUser();
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
@@ -19,20 +21,19 @@ export default function RecipesPage() {
   const isSystemRecipe = selectedRecipe?.is_default;
 
   useEffect(() => {
-    const fetchRecipes = async () => {
-      const { data, error } = await supabase
-        .from('recipes')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (error) {
-        console.error(error);
-      } else {
+    if (!user) return;
+    const loadRecipes = async () => {
+      try {
+        const data = await fetchRecipes(user.id);
         setRecipes(data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
-    fetchRecipes();
-  }, []);
+    loadRecipes();
+  }, [user]);
 
   useEffect(() => {
     if (!selectedRecipe) return;
@@ -43,66 +44,50 @@ export default function RecipesPage() {
     setEditFat(String(selectedRecipe.fat));
     setEditCarbs(String(selectedRecipe.carbs));
 
-    const fetchSteps = async () => {
-      const { data, error } = await supabase
-        .from('recipe_steps')
-        .select('*')
-        .eq('recipe_id', selectedRecipe.id)
-        .order('step_number');
-
-      if (error) {
-        console.error(error);
-      } else {
+    const loadSteps = async () => {
+      try {
+        const data = await fetchRecipeSteps(selectedRecipe.id);
         setRecipeSteps(data);
+      } catch (err) {
+        console.error(err);
       }
     };
-    fetchSteps();
+    loadSteps();
   }, [selectedRecipe]);
 
   const handleUpdateRecipe = async () => {
     if (!selectedRecipe || selectedRecipe.is_default) return;
-    const { error } = await supabase
-      .from('recipes')
-      .update({
-        name: editName,
-        calories: Number(editCalories),
-        protein: Number(editProtein),
-        fat: Number(editFat),
-        carbs: Number(editCarbs),
-      })
-      .eq('id', selectedRecipe.id);
-    if (error) {
-      console.error(error);
-      return;
+    const payload = {
+      name: editName,
+      calories: Number(editCalories),
+      protein: Number(editProtein),
+      fat: Number(editFat),
+      carbs: Number(editCarbs),
+    };
+    try {
+      await updateRecipe(selectedRecipe.id, payload);
+      setRecipes((prev) =>
+        prev.map((recipe) =>
+          recipe.id === selectedRecipe.id ? { ...recipe, ...payload } : recipe,
+        ),
+      );
+      setSelectedRecipe(null);
+    } catch (err) {
+      console.error(err);
     }
-    setRecipes((prev) =>
-      prev.map((recipe) =>
-        recipe.id === selectedRecipe.id
-          ? {
-            ...recipe,
-            name: editName,
-            calories: Number(editCalories),
-            protein: Number(editProtein),
-            fat: Number(editFat),
-            carbs: Number(editCarbs),
-          }
-          : recipe,
-      ),
-    );
-    setSelectedRecipe(null);
   };
 
   const handleDeleteRecipe = async () => {
     if (!selectedRecipe || selectedRecipe.is_default) return;
     const confirmed = confirm('Are you sure you want to delete this recipe?');
     if (!confirmed) return;
-    const { error } = await supabase.from('recipes').delete().eq('id', selectedRecipe.id);
-    if (error) {
-      console.error(error);
-      return;
+    try {
+      await deleteRecipe(selectedRecipe.id);
+      setRecipes((prev) => prev.filter((recipe) => recipe.id !== selectedRecipe.id));
+      setSelectedRecipe(null);
+    } catch (err) {
+      console.error(err);
     }
-    setRecipes((prev) => prev.filter((recipe) => recipe.id !== selectedRecipe.id));
-    setSelectedRecipe(null);
   };
 
   if (loading) {

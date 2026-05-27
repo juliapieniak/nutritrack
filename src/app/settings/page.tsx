@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { supabase } from '@/lib/supabase';
+import { upsertGoals } from '@/services/goalService';
 import { useUser } from '@/context/UserContext';
 import { useGoals } from '@/context/GoalsContext';
 
@@ -29,31 +29,20 @@ export default function SettingsPage() {
 
   const handleSaveGoals = async () => {
     if (!user) return;
-
-    const { data: existingGoal } = await supabase
-      .from('goals')
-      .select('id')
-      .eq('user_id', user.id)
-      .maybeSingle();
-
-    const payload = {
-      user_id: user.id,
-      calories_target: Number(calories),
-      protein_target: Number(protein),
-      fat_target: Number(fat),
-      carbs_target: Number(carbs),
-      weight,
-      goal_type: goal,
-    };
-
-    if (existingGoal) {
-      await supabase.from('goals').update(payload).eq('user_id', user.id);
-    } else {
-      await supabase.from('goals').insert([payload]);
+    try {
+      await upsertGoals(user.id, {
+        calories_target: Number(calories),
+        protein_target: Number(protein),
+        fat_target: Number(fat),
+        carbs_target: Number(carbs),
+        weight,
+        goal_type: goal,
+      });
+      await refetchGoals();
+      alert('Goals saved!');
+    } catch (err) {
+      console.error(err);
     }
-
-    await refetchGoals();
-    alert('Goals saved!');
   };
 
   return (

@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { fetchGoals } from '@/services/goalService';
 import { useUser } from '@/context/UserContext';
 import type { Goals } from '@/types/goals.types';
 
@@ -24,12 +24,8 @@ export function GoalsProvider({ children }: { children: React.ReactNode }) {
 
   const refetch = useCallback(async () => {
     if (!user) return;
-    const { data } = await supabase
-      .from('goals')
-      .select('*')
-      .eq('user_id', user.id)
-      .maybeSingle();
-    setGoals(data ?? null);
+    const data = await fetchGoals(user.id);
+    setGoals(data);
   }, [user]);
 
   useEffect(() => {

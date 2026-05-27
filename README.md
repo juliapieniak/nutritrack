@@ -102,11 +102,34 @@ npm install
 ```
 
 ## Scripts
+
 ```bash
 npm run dev      # start development server
 npm run build    # production build
 npm run start    # run production build
 ```
+
+## Testing
+
+Run the full test suite with a single command:
+
+```bash
+bash test.sh
+```
+
+This executes (in order):
+1. **Unit + integration** — Vitest, no browser required
+2. **E2E unauthenticated** — Playwright, auth-wall redirect tests
+3. **E2E authenticated** — Playwright, full app flows (skipped if `E2E_EMAIL`/`E2E_PASSWORD` not set in `.env.local`)
+
+Prints a pass/fail summary at the end. Individual suite commands:
+
+```bash
+npm run test:run     # unit + integration only
+npm run test:e2e     # Playwright only
+```
+
+For full documentation (test structure, categories, environment setup) see [`test/TEST.md`](test/TEST.md).
 
 ## Supabase Setup
 

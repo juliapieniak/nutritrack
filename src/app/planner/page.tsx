@@ -1,7 +1,17 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import {
+  fetchPlannedMeals,
+  fetchMonthlyMeals,
+  insertMeal,
+  deleteMeal,
+  updateMealType,
+  type MonthlyMeal,
+} from '@/services/mealService';
+import { fetchRecipes } from '@/services/recipeService';
+import { normalizeDate, getCaloriesForDay } from '@/utils/planner';
+import { PlannedMealCard } from '@/components/planner/PlannedMealCard';
 import type { PlannedMeal } from '@/types/planned-meal.types';
 import { useUser } from '@/context/UserContext';
 import { useTodayMeals } from '@/context/TodayMealsContext';
@@ -9,9 +19,6 @@ import { DayPicker } from 'react-day-picker';
 import { Search, Plus, X } from 'lucide-react';
 import { Recipe } from '@/types/recipe.types';
 
-const normalizeDate = (d: string | Date) => {
-  return new Date(d).toLocaleDateString('en-CA');
-};
 
 export default function PlannerPage() {
   const { user } = useUser();
@@ -21,84 +28,67 @@ export default function PlannerPage() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [plannedMeals, setPlannedMeals] = useState<PlannedMeal[]>([]);
   const [loading, setLoading] = useState(true);
-  const [monthlyMeals, setMonthlyMeals] = useState<any[]>([]);
+  const [monthlyMeals, setMonthlyMeals] = useState<MonthlyMeal[]>([]);
   const [selectedMealType, setSelectedMealType] = useState('breakfast');
   const [isRecipeModalOpen, setIsRecipeModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleAddMeal = async (recipeId: string) => {
     if (!selectedDate || !user) return;
-    const { error } = await supabase.from('planned_meals').insert([
-      {
-        user_id: user.id,
-        recipe_id: recipeId,
-        planned_date: selectedDate,
-        meal_type: selectedMealType,
-      },
-    ]);
-    if (error) {
-      console.error(error);
-      return;
+    try {
+      await insertMeal({ userId: user.id, recipeId, plannedDate: selectedDate, mealType: selectedMealType });
+      await loadPlannedMeals(selectedDate);
+      await loadMonthlyMeals();
+      if (selectedDate === today) await refetchTodayMeals();
+      setIsRecipeModalOpen(false);
+      setSearchQuery('');
+    } catch (err) {
+      console.error(err);
     }
-    await fetchPlannedMeals(selectedDate);
-    await fetchMonthlyMeals();
-    if (selectedDate === today) await refetchTodayMeals();
-    setIsRecipeModalOpen(false);
-    setSearchQuery('');
   };
 
-  const fetchPlannedMeals = async (date: string) => {
+  const loadPlannedMeals = async (date: string) => {
     if (!user) return;
-    const { data, error } = await supabase
-      .from('planned_meals')
-      .select('*, recipe:recipes (id, name, calories, protein, fat, carbs, is_default)')
-      .eq('planned_date', date)
-      .eq('user_id', user.id);
-    if (error) {
-      console.error(error);
-    } else {
+    try {
+      const data = await fetchPlannedMeals(user.id, date);
       setPlannedMeals(data);
+    } catch (err) {
+      console.error(err);
     }
   };
 
-  const fetchMonthlyMeals = async () => {
+  const loadMonthlyMeals = async () => {
     if (!user) return;
-    const { data, error } = await supabase
-      .from('planned_meals')
-      .select('planned_date, recipe:recipes (calories)')
-      .eq('user_id', user.id);
-    if (error) {
-      console.error(error);
-    } else {
+    try {
+      const data = await fetchMonthlyMeals(user.id);
       setMonthlyMeals(data);
+    } catch (err) {
+      console.error(err);
     }
   };
 
   useEffect(() => {
     if (!user) return;
-    const fetchRecipes = async () => {
-      const { data, error } = await supabase
-        .from('recipes')
-        .select('*')
-        .or(`is_default.eq.true,user_id.eq.${user.id}`)
-        .order('created_at', { ascending: false });
-      if (error) {
-        console.error(error);
-      } else {
+    const loadRecipes = async () => {
+      try {
+        const data = await fetchRecipes(user.id);
         setRecipes(data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
-    fetchRecipes();
+    loadRecipes();
   }, [user]);
 
   useEffect(() => {
     if (!selectedDate) return;
-    fetchPlannedMeals(selectedDate);
+    loadPlannedMeals(selectedDate);
   }, [selectedDate]);
 
   useEffect(() => {
-    fetchMonthlyMeals();
+    loadMonthlyMeals();
   }, [user]);
 
   const filteredRecipes = useMemo(
@@ -111,12 +101,6 @@ export default function PlannerPage() {
   const totalFat = plannedMeals.reduce((sum, meal) => sum + meal.recipe.fat, 0);
   const totalCarbs = plannedMeals.reduce((sum, meal) => sum + meal.recipe.carbs, 0);
 
-  const getCaloriesForDay = (date: string) => {
-    return monthlyMeals
-      .filter((meal) => normalizeDate(meal.planned_date) === date)
-      .reduce((sum, meal) => sum + meal.recipe.calories, 0);
-  };
-
   const groupedMeals = {
     breakfast: plannedMeals.filter((meal) => meal.meal_type === 'breakfast'),
     lunch: plannedMeals.filter((meal) => meal.meal_type === 'lunch'),
@@ -127,29 +111,22 @@ export default function PlannerPage() {
   const plannedDays = monthlyMeals.map((meal) => new Date(normalizeDate(meal.planned_date)));
 
   const handleDeleteMeal = async (mealId: string) => {
-    const { error } = await supabase.from('planned_meals').delete().eq('id', mealId);
-    if (error) {
-      console.error(error);
-      return;
+    try {
+      await deleteMeal(mealId);
+      if (selectedDate) await loadPlannedMeals(selectedDate);
+      await loadMonthlyMeals();
+      if (selectedDate === today) await refetchTodayMeals();
+    } catch (err) {
+      console.error(err);
     }
-    if (selectedDate) {
-      await fetchPlannedMeals(selectedDate);
-    }
-    await fetchMonthlyMeals();
-    if (selectedDate === today) await refetchTodayMeals();
   };
 
   const handleMealTypeChange = async (mealId: string, mealType: string) => {
-    const { error } = await supabase
-      .from('planned_meals')
-      .update({ meal_type: mealType })
-      .eq('id', mealId);
-    if (error) {
-      console.error(error);
-      return;
-    }
-    if (selectedDate) {
-      await fetchPlannedMeals(selectedDate);
+    try {
+      await updateMealType(mealId, mealType);
+      if (selectedDate) await loadPlannedMeals(selectedDate);
+    } catch (err) {
+      console.error(err);
     }
   };
 
@@ -206,7 +183,7 @@ export default function PlannerPage() {
           formatters={{
             formatDay: (date) => {
               const formattedDate = normalizeDate(date);
-              const calories = getCaloriesForDay(formattedDate);
+              const calories = getCaloriesForDay(monthlyMeals, formattedDate);
               return calories > 0 ? `${date.getDate()}\n${calories} kcal` : `${date.getDate()}`;
             },
           }}
@@ -268,48 +245,12 @@ export default function PlannerPage() {
                           </div>
                         )}
                         {meals.map((meal) => (
-                          <div
+                          <PlannedMealCard
                             key={meal.id}
-                            className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm"
-                          >
-                            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                              <div>
-                                <h4 className="font-semibold text-lg">{meal.recipe.name}</h4>
-                                <div className="flex gap-4 text-sm mt-2">
-                                  <span className="text-blue-500 font-medium">
-                                    P: {meal.recipe.protein}g
-                                  </span>
-                                  <span className="text-orange-500 font-medium">
-                                    F: {meal.recipe.fat}g
-                                  </span>
-                                  <span className="text-purple-500 font-medium">
-                                    C: {meal.recipe.carbs}g
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-3">
-                                <div className="bg-green-100 text-green-700 px-4 py-2 rounded-2xl font-semibold">
-                                  {meal.recipe.calories} kcal
-                                </div>
-                                <select
-                                  value={meal.meal_type}
-                                  onChange={(e) => handleMealTypeChange(meal.id, e.target.value)}
-                                  className="border border-gray-200 rounded-2xl px-4 py-3 text-sm bg-gray-50"
-                                >
-                                  <option value="breakfast">Breakfast</option>
-                                  <option value="lunch">Lunch</option>
-                                  <option value="dinner">Dinner</option>
-                                  <option value="snack">Snack</option>
-                                </select>
-                                <button
-                                  onClick={() => handleDeleteMeal(meal.id)}
-                                  className="bg-red-50 text-red-500 px-4 py-3 rounded-2xl text-sm hover:bg-red-100 transition"
-                                >
-                                  Delete
-                                </button>
-                              </div>
-                            </div>
-                          </div>
+                            meal={meal}
+                            onDelete={handleDeleteMeal}
+                            onMealTypeChange={handleMealTypeChange}
+                          />
                         ))}
                       </div>
                     </div>

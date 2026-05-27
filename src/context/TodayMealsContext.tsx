@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { fetchTodayMeals } from '@/services/mealService';
 import { useUser } from '@/context/UserContext';
 import type { PlannedMeal } from '@/types/planned-meal.types';
 
@@ -24,13 +24,8 @@ export function TodayMealsProvider({ children }: { children: React.ReactNode }) 
 
   const refetch = useCallback(async () => {
     if (!user) return;
-    const today = new Date().toISOString().split('T')[0];
-    const { data } = await supabase
-      .from('planned_meals')
-      .select('*, recipe:recipes(id, name, calories, protein, fat, carbs, is_default)')
-      .eq('user_id', user.id)
-      .eq('planned_date', today);
-    setMeals(data ?? []);
+    const data = await fetchTodayMeals(user.id);
+    setMeals(data);
   }, [user]);
 
   useEffect(() => {

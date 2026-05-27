@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { supabase } from '@/lib/supabase';
+import { insertRecipe, insertRecipeSteps } from '@/services/recipeService';
 import { useRouter } from 'next/navigation';
 
 export default function AddRecipePage() {
@@ -33,37 +33,19 @@ export default function AddRecipePage() {
   const handleAddRecipe = async () => {
     if (!user) return;
     try {
-      const { data: recipeData, error: recipeError } = await supabase
-        .from('recipes')
-        .insert([
-          {
-            user_id: user.id,
-            name,
-            calories: Number(calories),
-            protein: Number(protein),
-            fat: Number(fat),
-            carbs: Number(carbs),
-          },
-        ])
-        .select()
-        .single();
-      if (recipeError) {
-        console.error(recipeError);
-        return;
-      }
-
+      const recipe = await insertRecipe(user.id, {
+        name,
+        calories: Number(calories),
+        protein: Number(protein),
+        fat: Number(fat),
+        carbs: Number(carbs),
+      });
       const formattedSteps = steps.map((step, index) => ({
-        recipe_id: recipeData.id,
-        step_number: index,
+        recipe_id: recipe.id,
+        step_number: index + 1,
         description: step,
       }));
-
-      const { error: stepsError } = await supabase.from('recipe_steps').insert(formattedSteps);
-      if (stepsError) {
-        console.error(stepsError);
-        return;
-      }
-
+      await insertRecipeSteps(formattedSteps);
       await router.push('/recipes');
     } catch (err) {
       console.error(err);

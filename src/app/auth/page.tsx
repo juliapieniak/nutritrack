@@ -38,7 +38,7 @@ export default function AuthPage() {
     <div className="min-h-screen bg-[#f7f7f7] flex items-center justify-center p-6">
       <div className="w-full max-w-md bg-white rounded-[32px] border border-gray-100 shadow-sm p-8">
         <div className="mb-8">
-          <p className="text-sm text-gray-400">Welcome back</p>
+          <p className="text-sm text-gray-400">Welcome back to</p>
           <h1 className="text-4xl font-bold text-green-600 mt-1">NutriTrack</h1>
         </div>
         <div className="space-y-5">

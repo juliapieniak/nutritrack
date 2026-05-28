@@ -133,3 +133,17 @@ src/lib/supabase/migrations/20260526_seed.sql   # default recipe dataset
 ```
 
 See [`src/lib/supabase/SUPABASE.md`](src/lib/supabase/SUPABASE.md) for setup instructions.
+
+---
+
+## Documentation
+
+UML diagrams are in `docs/uml/`, rendered with PlantUML:
+
+| Diagram | Description |
+|---|---|
+| `auth-flow.puml` | Authentication and authorization flow (login, logout, session bootstrap) |
+| `meal-planning-flow.puml` | Core user journey — browsing, adding, editing and removing planned meals |
+| `data-model.puml` | Database tables and relationships |
+| `page-navigation.puml` | App pages and user actions available on each |
+| `context-data-flow.puml` | Context provider hierarchy, exposed state, and consumer dependencies |

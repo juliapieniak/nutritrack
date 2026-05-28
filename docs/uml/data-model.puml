@@ -1,0 +1,83 @@
+@startuml data-model
+title NutriTrack — Data Model (Supabase + TypeScript Types)
+
+skinparam class {
+  BackgroundColor White
+  BorderColor #CBD5E1
+  HeaderBackgroundColor #F0FDF4
+  HeaderFontColor #166534
+  FontColor #1F2937
+}
+skinparam backgroundColor #F7F9F8
+
+class "auth.users\n(Supabase Auth)" as User {
+  + id : uuid <<PK>>
+  + email : text
+  + created_at : timestamptz
+}
+
+class recipes {
+  + id : uuid <<PK>>
+  + user_id : uuid <<FK>> <<nullable>>
+  + name : text
+  + calories : integer
+  + protein : integer
+  + fat : integer
+  + carbs : integer
+  + is_default : boolean
+  + created_at : timestamptz
+}
+
+class recipe_steps {
+  + id : uuid <<PK>>
+  + recipe_id : uuid <<FK>>
+  + step_number : integer
+  + description : text
+}
+
+class planned_meals {
+  + id : uuid <<PK>>
+  + user_id : uuid <<FK>>
+  + recipe_id : uuid <<FK>>
+  + planned_date : date
+  + meal_type : text
+  + created_at : timestamptz
+}
+
+class goals {
+  + id : uuid <<PK>>
+  + user_id : uuid <<FK>> <<unique>>
+  + calories_target : integer
+  + protein_target : integer
+  + fat_target : integer
+  + carbs_target : integer
+  + weight : numeric
+  + goal_type : text
+  + created_at : timestamptz
+}
+
+note right of recipes
+  is_default = true → system recipe
+  visible to all users,
+  cannot be edited/deleted
+end note
+
+note right of goals
+  one row per user
+  (user_id is unique)
+end note
+
+note right of planned_meals
+  meal_type values:
+  breakfast | lunch |
+  dinner | snack
+end note
+
+User "1" --> "0..*" recipes : owns (user_id)
+User "1" --> "0..1" goals : has
+User "1" --> "0..*" planned_meals : plans
+
+recipes "1" --> "0..*" recipe_steps : has steps
+recipes "1" --> "0..*" planned_meals : referenced by
+
+@enduml

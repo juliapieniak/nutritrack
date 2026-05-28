@@ -1,0 +1,62 @@
+@startuml meal-planning-flow
+title NutriTrack — Meal Planning Flow
+
+skinparam backgroundColor #F7F9F8
+skinparam sequenceMessageAlign center
+skinparam sequence {
+  ActorBackgroundColor #F0FDF4
+  ActorBorderColor #86EFAC
+  ParticipantBackgroundColor White
+  ParticipantBorderColor #CBD5E1
+  LifeLineBorderColor #CBD5E1
+  ArrowColor #374151
+}
+
+actor User
+participant "Planner" as Planner
+participant "Recipe Picker" as Picker
+participant "Database" as DB
+participant "Dashboard" as Dashboard
+
+== Select a day ==
+
+User -> Planner : open Planner page
+Planner -> DB : load all meals for current month
+DB --> Planner : meals with calorie totals per day\n(shown on calendar cells)
+
+User -> Planner : click a day on calendar
+Planner -> DB : load meals for selected date
+DB --> Planner : list of planned meals for that day
+
+== Add a meal ==
+
+User -> Planner : click Add Meal
+Planner -> Picker : open recipe picker modal
+User -> Picker : search / browse recipes
+User -> Picker : select recipe + meal type\n(breakfast / lunch / dinner / snack)
+Picker -> DB : INSERT planned_meal\n(user_id, recipe_id, date, meal_type)
+DB --> Planner : updated meal list for selected day
+Planner -> Planner : recalculate calorie total for day
+
+alt selected day is today
+  Planner -> Dashboard : refresh today's meals + macros
+end
+
+== Change meal type ==
+
+User -> Planner : change meal type dropdown on a meal card
+Planner -> DB : UPDATE planned_meal SET meal_type
+DB --> Planner : confirmed
+
+== Remove a meal ==
+
+User -> Planner : click delete on a meal card
+Planner -> DB : DELETE planned_meal
+DB --> Planner : updated meal list
+Planner -> Planner : recalculate calorie total for day
+
+alt removed meal was today
+  Planner -> Dashboard : refresh today's meals + macros
+end
+
+@enduml

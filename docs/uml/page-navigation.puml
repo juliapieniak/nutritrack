@@ -1,0 +1,65 @@
+@startuml page-navigation
+title NutriTrack — Page Navigation & User Actions
+
+skinparam backgroundColor #F7F9F8
+skinparam state {
+  BackgroundColor White
+  BorderColor #CBD5E1
+  StartColor #166534
+  EndColor #166534
+  ArrowColor #374151
+  AttributeFontColor #6B7280
+}
+
+[*] --> AuthPage : first visit\n(no session)
+
+AuthPage : email + password form
+AuthPage : Login / Sign Up
+
+state AuthPage {
+  [*] --> Idle
+  Idle --> LoggingIn : click Login
+  LoggingIn --> [*] : success → redirect /
+  LoggingIn --> Idle : error → show alert
+  Idle --> SigningUp : click Sign Up
+  SigningUp --> Idle : success → check email
+}
+
+AuthPage --> Dashboard : session established
+
+state "Authenticated Area\n(ClientLayout wraps all)" as Authed {
+
+  Dashboard : daily calorie + macro overview
+  Dashboard : today's meals list
+  Dashboard : streak counter
+  Dashboard : click meal → recipe detail modal
+
+  RecipesPage : recipe grid (all + system)
+  RecipesPage : click card → edit/delete modal
+  RecipesPage : edit inline fields, save changes
+  RecipesPage : delete (non-default only)
+
+  PlannerPage : monthly calendar (DayPicker)
+  PlannerPage : click day → meal detail panel
+  PlannerPage : add meal → recipe picker modal
+  PlannerPage : delete meal from day
+  PlannerPage : change meal type (breakfast/lunch/dinner/snack)
+
+  AddRecipePage : form: name, calories, macros
+  AddRecipePage : add preparation steps
+  AddRecipePage : save → insert recipes + recipe_steps
+
+  SettingsPage : set calorie + macro targets
+  SettingsPage : set weight + goal type
+  SettingsPage : save → upsert goals
+  SettingsPage : macro % calculator (live)
+
+  note "Sidebar is always visible.\nAll pages reachable from any other page." as NavNote
+
+  RecipesPage --> AddRecipePage : + Add Recipe button
+  AddRecipePage --> RecipesPage : save / cancel
+}
+
+Authed --> AuthPage : logout\n(signOut → onAuthStateChange → redirect)
+
+@enduml

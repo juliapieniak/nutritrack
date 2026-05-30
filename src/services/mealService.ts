@@ -9,7 +9,7 @@ export interface MonthlyMeal {
 }
 
 export async function fetchTodayMeals(userId: string): Promise<PlannedMeal[]> {
-  const today = new Date().toISOString().split('T')[0];
+  const today = new Date().toLocaleDateString('en-CA');
   const { data, error } = await supabase
     .from('planned_meals')
     .select(MEAL_SELECT)

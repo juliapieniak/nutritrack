@@ -23,7 +23,7 @@ import { Recipe } from '@/types/recipe.types';
 export default function PlannerPage() {
   const { user } = useUser();
   const { refetch: refetchTodayMeals } = useTodayMeals();
-  const today = new Date().toISOString().split('T')[0];
+  const today = new Date().toLocaleDateString('en-CA');
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [plannedMeals, setPlannedMeals] = useState<PlannedMeal[]>([]);
@@ -108,7 +108,7 @@ export default function PlannerPage() {
     snack: plannedMeals.filter((meal) => meal.meal_type === 'snack'),
   };
 
-  const plannedDays = monthlyMeals.map((meal) => new Date(normalizeDate(meal.planned_date)));
+  const plannedDays = monthlyMeals.map((meal) => new Date(normalizeDate(meal.planned_date) + 'T00:00:00'));
 
   const handleDeleteMeal = async (mealId: string) => {
     try {
@@ -156,7 +156,7 @@ export default function PlannerPage() {
         <DayPicker
           mode="single"
           weekStartsOn={1}
-          selected={selectedDate ? new Date(selectedDate) : undefined}
+          selected={selectedDate ? new Date(selectedDate + 'T00:00:00') : undefined}
           onSelect={(date) => {
             if (!date) return;
             const formattedDate = date.toLocaleDateString('en-CA');
@@ -293,7 +293,7 @@ export default function PlannerPage() {
             </div>
 
             {isRecipeModalOpen && (
-              <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
+              <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-60 p-4">
                 <div className="bg-white rounded-[32px] w-full max-w-6xl max-h-[90vh] overflow-hidden shadow-2xl">
                   <div className="p-8 border-b border-gray-100">
                     <div className="flex justify-between items-start">

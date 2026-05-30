@@ -5,7 +5,7 @@ export function calculateStreak(dates: string[]): number {
   for (let i = 0; i < uniqueDates.length; i++) {
     const checkDate = new Date();
     checkDate.setDate(today.getDate() - i);
-    const formatted = checkDate.toISOString().split('T')[0];
+    const formatted = checkDate.toLocaleDateString('en-CA');
     if (uniqueDates.includes(formatted)) {
       streak++;
     } else {

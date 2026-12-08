@@ -21,7 +21,9 @@ test/
 │   ├── nutrition.test.ts  # calculateTotalCalories, calculateProgress, calculateRemaining, calculateMacroPercent
 │   ├── planner.test.ts    # normalizeDate, getCaloriesForDay
 │   ├── streak.test.ts     # calculateStreak (uses fake timers)
-│   └── proxy.test.ts      # middleware route guard logic
+│   ├── proxy.test.ts      # middleware route guard logic
+│   ├── aiSchemas.test.ts  # Zod schemas for the AI estimate (request + model output)
+│   └── estimateRecipeRoute.test.ts  # POST /api/ai/estimate-recipe with a mock LLM
 ├── integration/
 │   ├── GoalsProvider.test.tsx       # GoalsContext fetch + state behaviour
 │   └── TodayMealsProvider.test.tsx  # TodayMealsContext fetch + state behaviour
@@ -30,7 +32,8 @@ test/
     ├── auth.spec.ts       # auth wall redirects, login form
     ├── dashboard.spec.ts  # dashboard page (authenticated)
     ├── planner.spec.ts    # planner page (authenticated)
-    └── recipes.spec.ts    # recipe list + add-recipe flow (authenticated)
+    ├── recipes.spec.ts    # recipe list + add-recipe flow (authenticated)
+    └── ai-estimate.spec.ts  # "Estimate with AI" prefill + error (authenticated, API mocked)
 ```
 
 ---
@@ -58,7 +61,7 @@ npm run test:e2e:ui    # Playwright with interactive UI
 
 ## Authenticated E2E tests
 
-The dashboard, planner, and recipes specs require a logged-in session. Add a test account to `.env.local`:
+The dashboard, planner, recipes and ai-estimate specs require a logged-in session. Add a test account to `.env.local`:
 
 ```env
 E2E_EMAIL=test@example.com
@@ -79,6 +82,12 @@ Pure function tests. No mocking, no browser, no React. Fast.
 - **planner** — date normalization, per-day calorie aggregation
 - **streak** — consecutive-day counting with fake timers pinning today's date
 - **proxy** — middleware route guard: redirects unauthenticated users, redirects authenticated users away from `/auth`
+- **aiSchemas** — request validation (trim, 3–500 chars) and the `RecipeEstimate` output contract (non-negative integer macros, 1–8 steps, assumptions)
+- **estimateRecipeRoute** — the AI route handler: `401` without a user, `400` on bad input, `200` with valid model output, `502` when the output breaks the schema or is not JSON, `429` when the provider quota is exhausted (also when wrapped in a `RetryError`), and no raw provider errors in the response. Supabase and the model module are mocked with `vi.mock()`
+
+### Testing LLM features
+
+Tests never call a real LLM API. The route test replaces `getModel()` with `MockLanguageModelV4` from `ai/test`, which returns a fixed answer (or throws a fixed error). This makes the tests fast, free and deterministic, and lets them cover failure paths (bad JSON, schema violations, rate limits) that are hard to trigger with a real model.
 
 ### Integration — `test/integration/`
 
@@ -95,11 +104,12 @@ Full browser tests using Playwright + Chromium against the running dev server (`
 - **dashboard** (authenticated) — page loads, calorie section, macro bars
 - **planner** (authenticated) — calendar renders, today highlighted, no redirect
 - **recipes** (authenticated) — recipe list, add-recipe form fields and submit flow
+- **ai-estimate** (authenticated) — mocks `/api/ai/estimate-recipe` with `page.route`, checks the form is prefilled and that a `429` shows a friendly error
 
 ---
 
 ## Environment notes
 
-- Vitest runs in `jsdom` environment by default; `proxy.test.ts` overrides to `node` (required by `NextResponse`)
+- Vitest runs in `jsdom` environment by default; `proxy.test.ts` and `estimateRecipeRoute.test.ts` override to `node` (required by `NextResponse` and route handlers)
 - Supabase env vars are stubbed in `vitest.config.ts` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`) so unit/integration tests never need a real Supabase connection
 - E2E tests require the dev server to be running — `npm run test:e2e` starts it automatically via Playwright's `webServer` config

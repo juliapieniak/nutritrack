@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -20,13 +20,16 @@ export default function SettingsPage() {
   const [weight, setWeight] = useState(65);
   const [goal, setGoal] = useState('Maintain');
 
-  useEffect(() => {
-    if (!goals) return;
+  // Copy loaded goals into the form once per goals object, during render instead of in an effect
+  // (https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes).
+  const [syncedGoals, setSyncedGoals] = useState<typeof goals>(null);
+  if (goals && goals !== syncedGoals) {
+    setSyncedGoals(goals);
     setCalories(String(goals.calories_target));
     setProtein(String(goals.protein_target));
     setFat(String(goals.fat_target));
     setCarbs(String(goals.carbs_target));
-  }, [goals]);
+  }
 
   const macroP = Number(protein || 0);
   const macroF = Number(fat || 0);

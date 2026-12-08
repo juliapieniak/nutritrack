@@ -7,7 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { insertRecipe, insertRecipeSteps } from '@/services/recipeService';
+import { estimateRecipe } from '@/services/aiService';
 import { useRouter } from 'next/navigation';
+import { Sparkles } from 'lucide-react';
 
 export default function AddRecipePage() {
   const { user } = useUser();
@@ -19,6 +21,30 @@ export default function AddRecipePage() {
   const [fat, setFat] = useState('');
   const [carbs, setCarbs] = useState('');
   const [steps, setSteps] = useState<string[]>(['']);
+
+  const [description, setDescription] = useState('');
+  const [isEstimating, setIsEstimating] = useState(false);
+  const [estimateError, setEstimateError] = useState<string | null>(null);
+  const [assumptions, setAssumptions] = useState<string | null>(null);
+
+  const handleEstimate = async () => {
+    setIsEstimating(true);
+    setEstimateError(null);
+    try {
+      const estimate = await estimateRecipe(description);
+      setName(estimate.name);
+      setCalories(String(estimate.calories));
+      setProtein(String(estimate.protein));
+      setFat(String(estimate.fat));
+      setCarbs(String(estimate.carbs));
+      setSteps(estimate.steps);
+      setAssumptions(estimate.assumptions);
+    } catch (err) {
+      setEstimateError(err instanceof Error ? err.message : 'The AI estimate failed.');
+    } finally {
+      setIsEstimating(false);
+    }
+  };
 
   const addStep = () => {
     setSteps([...steps, '']);
@@ -57,6 +83,53 @@ export default function AddRecipePage() {
       <div>
         <p className="text-sm text-gray-400">Create your own meal</p>
         <h1 className="text-4xl font-bold mt-1">Add Recipe</h1>
+      </div>
+
+      {/* AI estimate */}
+      <div className="bg-white border border-gray-100 rounded-[28px] p-6 lg:p-8 shadow-sm">
+        <div className="flex items-start gap-4 mb-6">
+          <div className="h-16 w-16 rounded-2xl bg-purple-50 flex items-center justify-center text-purple-600">
+            <Sparkles className="h-8 w-8" />
+          </div>
+          <div>
+            <h2 className="text-2xl font-bold">Fill with AI</h2>
+            <p className="text-gray-400 mt-1">
+              Describe your meal and get an estimate you can review before saving
+            </p>
+          </div>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="ai-description" className="text-lg font-semibold">
+            Describe your meal
+          </Label>
+          <Textarea
+            id="ai-description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            maxLength={500}
+            placeholder="e.g., oatmeal with a banana and a spoon of peanut butter"
+            className="min-h-[100px] rounded-2xl border-gray-200 text-base p-5 resize-none"
+          />
+        </div>
+        <Button
+          onClick={handleEstimate}
+          disabled={isEstimating || description.trim().length < 3}
+          className="mt-4 h-12 rounded-2xl px-6 text-base font-semibold bg-purple-600 hover:bg-purple-700"
+        >
+          <Sparkles className="h-4 w-4" />
+          {isEstimating ? 'Estimating…' : 'Estimate with AI'}
+        </Button>
+        {estimateError && (
+          <p role="alert" className="mt-4 text-sm text-red-600">
+            {estimateError}
+          </p>
+        )}
+        {assumptions && !estimateError && (
+          <div className="mt-4 rounded-2xl border border-purple-100 bg-purple-50/50 p-4 text-sm">
+            <p className="font-semibold text-purple-900">AI estimate, please review</p>
+            <p className="text-purple-700 mt-1">Assumptions: {assumptions}</p>
+          </div>
+        )}
       </div>
       <div className="bg-white border border-gray-100 rounded-[28px] p-6 lg:p-8 shadow-sm">
         {/* Header */}

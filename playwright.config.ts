@@ -25,7 +25,12 @@ export default defineConfig({
     },
     {
       name: 'authenticated',
-      testMatch: ['**/dashboard.spec.ts', '**/planner.spec.ts', '**/recipes.spec.ts'],
+      testMatch: [
+        '**/dashboard.spec.ts',
+        '**/planner.spec.ts',
+        '**/recipes.spec.ts',
+        '**/ai-estimate.spec.ts',
+      ],
       use: {
         ...devices['Desktop Chrome'],
         storageState: AUTH_STATE_FILE,

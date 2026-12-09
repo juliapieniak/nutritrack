@@ -30,6 +30,7 @@ export default defineConfig({
         '**/planner.spec.ts',
         '**/recipes.spec.ts',
         '**/ai-estimate.spec.ts',
+        '**/assistant.spec.ts',
       ],
       use: {
         ...devices['Desktop Chrome'],

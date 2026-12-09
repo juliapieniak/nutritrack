@@ -7,7 +7,7 @@ vi.mock('@supabase/ssr', () => ({
 }));
 
 import { createServerClient } from '@supabase/ssr';
-import { proxy } from '@/proxy';
+import { proxy, config } from '@/proxy';
 
 const mockCreateServerClient = vi.mocked(createServerClient);
 
@@ -52,6 +52,13 @@ describe('proxy middleware', () => {
       expect(res.headers.get('location')).toContain('/auth');
     });
 
+    it('redirects to /auth on /assistant', async () => {
+      mockSession(null);
+      const res = await proxy(makeRequest('/assistant'));
+      expect(res.status).toBe(307);
+      expect(res.headers.get('location')).toContain('/auth');
+    });
+
     it('allows access to /auth when not logged in', async () => {
       mockSession(null);
       const res = await proxy(makeRequest('/auth'));
@@ -72,6 +79,10 @@ describe('proxy middleware', () => {
       mockSession(FAKE_SESSION);
       const res = await proxy(makeRequest('/planner'));
       expect(res.status).toBe(200);
+    });
+
+    it('runs on /assistant (matcher)', () => {
+      expect(config.matcher).toContain('/assistant/:path*');
     });
 
     it('redirects /auth to / when already logged in', async () => {

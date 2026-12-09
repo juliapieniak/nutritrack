@@ -168,6 +168,24 @@ describe('POST /api/ai/estimate-recipe', () => {
     expect(res.status).toBe(429);
   });
 
+  it('returns 503 when the model is overloaded', async () => {
+    mockUser({ id: 'user-1' });
+    mockGetModel.mockReturnValue(
+      modelThrowing(
+        new APICallError({
+          message: 'This model is currently experiencing high demand.',
+          url: 'https://generativelanguage.googleapis.com/test',
+          requestBodyValues: {},
+          statusCode: 503,
+          isRetryable: false,
+        })
+      )
+    );
+
+    const res = await POST(makeRequest({ description: 'oatmeal with banana' }));
+    expect(res.status).toBe(503);
+  });
+
   it('does not leak the raw provider error to the client', async () => {
     mockUser({ id: 'user-1' });
     mockGetModel.mockReturnValue(modelThrowing(new Error('internal provider detail xyz')));

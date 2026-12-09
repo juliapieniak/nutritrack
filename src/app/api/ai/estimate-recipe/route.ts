@@ -1,5 +1,12 @@
 import { NextResponse } from 'next/server';
-import { APICallError, generateText, Output, RetryError } from 'ai';
+import { generateText, Output } from 'ai';
+import {
+  describeError,
+  isOverloadedError,
+  isRateLimitError,
+  OVERLOADED_MESSAGE,
+  RATE_LIMIT_MESSAGE,
+} from '@/lib/ai/errors';
 import { getModel } from '@/lib/ai/model';
 import { EstimateRecipeRequest, RecipeEstimate } from '@/lib/ai/schemas';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -16,22 +23,6 @@ The user describes a meal in free text. Estimate the nutrition of the whole meal
 
 function errorResponse(status: number, error: string) {
   return NextResponse.json({ error }, { status });
-}
-
-/** True when the provider rejected the call because the quota or rate limit was hit. */
-function isRateLimitError(error: unknown): boolean {
-  const cause = RetryError.isInstance(error) ? error.lastError : error;
-  return APICallError.isInstance(cause) && cause.statusCode === 429;
-}
-
-/** A short, safe summary for server logs (no request body, headers or raw provider payload). */
-function describeError(error: unknown) {
-  const cause = RetryError.isInstance(error) ? error.lastError : error;
-  return {
-    name: error instanceof Error ? error.name : typeof error,
-    message: cause instanceof Error ? cause.message : String(cause),
-    statusCode: APICallError.isInstance(cause) ? cause.statusCode : undefined,
-  };
 }
 
 export async function POST(req: Request) {
@@ -55,7 +46,7 @@ export async function POST(req: Request) {
   try {
     const { output } = await generateText({
       model: getModel(),
-      system: SYSTEM_PROMPT,
+      instructions: SYSTEM_PROMPT,
       prompt: parsed.data.description,
       output: Output.object({ schema: RecipeEstimate }),
       maxRetries: 1,
@@ -67,10 +58,10 @@ export async function POST(req: Request) {
     console.error('[estimate-recipe] model call failed:', describeError(error));
 
     if (isRateLimitError(error)) {
-      return errorResponse(
-        429,
-        'The AI estimate is busy right now (free quota reached). Please try again later.'
-      );
+      return errorResponse(429, RATE_LIMIT_MESSAGE);
+    }
+    if (isOverloadedError(error)) {
+      return errorResponse(503, OVERLOADED_MESSAGE);
     }
     return errorResponse(502, 'The AI estimate failed. Please try again or fill the form manually.');
   }

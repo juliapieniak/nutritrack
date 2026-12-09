@@ -1,0 +1,50 @@
+@startuml ai-assistant-flow
+title NutriTrack — AI Assistant (tool calling)
+
+skinparam backgroundColor #F7F9F8
+skinparam sequenceMessageAlign center
+skinparam sequence {
+  ActorBackgroundColor #F0FDF4
+  ActorBorderColor #86EFAC
+  ParticipantBackgroundColor White
+  ParticipantBorderColor #CBD5E1
+  LifeLineBorderColor #CBD5E1
+  ArrowColor #374151
+}
+
+actor User
+participant "/assistant page\n(useChat, Client)" as Page
+participant "POST /api/ai/chat\n(Route Handler, Server)" as Route
+participant "Supabase Auth" as Auth
+participant "Gemini\n(via AI SDK)" as LLM
+participant "Assistant tools\n(src/lib/ai/tools.ts)" as Tools
+database "Supabase Postgres\n(RLS)" as DB
+
+User -> Page : "How much protein did I eat\non average this week?"
+Page -> Route : messages + timeZone
+Route -> Auth : getUser() [user's JWT from cookies]
+Auth --> Route : user (or 401)
+Route -> Route : validate messages (Zod / safeValidateUIMessages)\nkeep last 20, compute "today" in timeZone
+
+== Tool loop (streamText, max 5 steps) ==
+
+Route -> LLM : instructions + messages + tool schemas
+LLM --> Route : tool call: getDailyTotals({ from, to })
+Route -> Tools : execute({ from, to })
+Tools -> DB : select planned_meals\n(user's JWT → RLS: only own rows)
+DB --> Tools : rows
+Tools -> Tools : summarizeDailyTotals()\n(totals computed in code)
+Tools --> Route : { days, loggedDays, averagePerLoggedDay }
+Route -> LLM : tool result
+LLM --> Route : final answer (text)
+
+Route --> Page : UI message stream (SSE):\ntool parts + text deltas
+Page --> User : badge "Checked your daily totals…"\n+ streamed answer
+
+note over LLM, Tools
+  The model only chooses tools and arguments.
+  Our code executes them with the user's permissions.
+  No service-role key; all tools are read-only.
+end note
+
+@enduml

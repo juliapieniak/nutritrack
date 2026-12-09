@@ -6,7 +6,7 @@ import type { LanguageModel } from 'ai';
  * Default Gemini model used when AI_MODEL is not set.
  * A Flash-class model: fast, cheap and available on the Google AI Studio free tier.
  */
-export const DEFAULT_AI_MODEL = 'gemini-2.5-flash';
+export const DEFAULT_AI_MODEL = 'gemini-3.5-flash-lite';
 
 /**
  * The single place where the app creates its language model.

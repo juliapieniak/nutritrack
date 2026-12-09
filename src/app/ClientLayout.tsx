@@ -6,12 +6,15 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useUser } from '@/context/UserContext';
 import { useGoals } from '@/context/GoalsContext';
 import { useTodayMeals } from '@/context/TodayMealsContext';
+import { Sparkles } from 'lucide-react';
 
-export const layoutLinks: { label: string; path: string }[] = [
+/** `ai: 'page'` = the whole page is an AI feature; `ai: 'feature'` = the page contains one. */
+export const layoutLinks: { label: string; path: string; ai?: 'page' | 'feature' }[] = [
   { label: 'Dashboard', path: '/' },
   { label: 'Recipes', path: '/recipes' },
   { label: 'Planner', path: '/planner' },
-  { label: 'Add Recipe', path: '/add-recipe' },
+  { label: 'Add Recipe', path: '/add-recipe', ai: 'feature' },
+  { label: 'Assistant', path: '/assistant', ai: 'page' },
   { label: 'Goals', path: '/settings' },
 ];
 
@@ -43,19 +46,32 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
             <p className="text-sm text-gray-400 mt-1">Your meal planner</p>
           </div>
           <nav className="flex flex-col gap-2">
-            {layoutLinks.map((layoutLink) => (
-              <Link
-                key={layoutLink.label}
-                href={layoutLink.path}
-                className={`px-4 py-3 rounded-xl transition font-medium ${
-                  pathname === layoutLink.path
-                    ? 'bg-green-100 text-green-700'
-                    : 'hover:bg-gray-100 text-gray-700'
-                }`}
-              >
-                {layoutLink.label}
-              </Link>
-            ))}
+            {layoutLinks.map((layoutLink) => {
+              const active = pathname === layoutLink.path;
+              const activeClass =
+                layoutLink.ai === 'page'
+                  ? 'bg-purple-100 text-purple-700'
+                  : 'bg-green-100 text-green-700';
+              return (
+                <Link
+                  key={layoutLink.label}
+                  href={layoutLink.path}
+                  className={`flex items-center gap-2 px-4 py-3 rounded-xl transition font-medium ${
+                    active ? activeClass : 'hover:bg-gray-100 text-gray-700'
+                  }`}
+                >
+                  {layoutLink.label}
+                  {layoutLink.ai && (
+                    <Sparkles className="h-4 w-4 text-purple-500" aria-hidden="true" />
+                  )}
+                  {layoutLink.ai && (
+                    <span className="ml-auto rounded-full bg-linear-to-r from-purple-500 to-fuchsia-500 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white shadow-sm">
+                      AI
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
           </nav>
         </div>
 
@@ -81,8 +97,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
           <div className="bg-white border border-gray-100 rounded-2xl p-4">
             <div className="flex items-center gap-3 mb-4">
-              <div
-                className="w-10 h-10 rounded-full bg-green-500 text-white flex items-center justify-center font-bold">
+              <div className="w-10 h-10 rounded-full bg-green-500 text-white flex items-center justify-center font-bold">
                 {user?.email?.charAt(0).toUpperCase()}
               </div>
               <div className="overflow-hidden">

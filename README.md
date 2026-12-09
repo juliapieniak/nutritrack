@@ -16,6 +16,7 @@ A full-stack nutrition tracking app — plan meals, track macros, manage recipes
 | 🍽️ Recipes  | Create, edit, delete personal recipes; step-by-step instructions; built-in default recipe library        |
 | 👤 Goals     | Set calorie target, macro split, body weight, dietary goal (loss / maintain / gain)                      |
 | ✨ AI estimate | Describe a meal in plain text and get an editable estimate of name, macros and steps (Gemini)          |
+| 💬 Assistant | Chat about your own data ("average protein this week?") — the model calls read-only tools over your meals |
 
 ---
 
@@ -60,7 +61,7 @@ Optional, for the AI estimate feature (server-only, never prefix with `NEXT_PUBL
 
 ```env
 GOOGLE_GENERATIVE_AI_API_KEY=your_google_ai_studio_key   # free key from Google AI Studio
-AI_MODEL=gemini-2.5-flash                                 # optional, this is the default
+AI_MODEL=gemini-3.5-flash-lite                            # optional, this is the default
 ```
 
 On Vercel, add the same variables under **Project → Settings → Environment Variables**.
@@ -80,7 +81,9 @@ Open http://localhost:3000, create an account, and start tracking.
 
 ---
 
-## How the AI feature works
+## How the AI features work
+
+### Estimate with AI
 
 On **Add Recipe** you can type a meal description (e.g. *"oatmeal with a banana and a spoon of peanut butter"*) and
 click **Estimate with AI**. The form is prefilled with a name, calories, macros and steps, and you review and edit
@@ -92,15 +95,36 @@ everything before saving.
 3. It calls Gemini through the Vercel AI SDK with `generateText` and `Output.object({ schema })`. The Zod schema
    `RecipeEstimate` (`src/lib/ai/schemas.ts`) is the contract with the model: it is sent as a JSON schema and the
    response is validated against it.
-4. If the free quota is used up the route returns `429` with a friendly message; any other model or validation
-   failure returns `502`. Details are logged on the server only.
+4. If the free quota is used up the route returns `429` with a friendly message, and `503` when the model is
+   overloaded; any other model or validation failure returns `502`. Details are logged on the server only.
 5. The UI labels the result as an *AI estimate* and shows the model's assumptions (portion sizes, ingredients).
+
+### Assistant (tool calling)
+
+On **Assistant** you can ask questions such as *"How much protein did I eat on average this week?"* or *"Suggest a
+dinner that closes my macros for today"*. The model decides which of your data it needs; our code fetches it.
+
+1. `useChat` (`@ai-sdk/react`) sends the conversation and the browser's time zone to `POST /api/ai/chat`.
+2. The route checks the session (`401` without a user) and validates the messages with `safeValidateUIMessages`. The
+   history comes from the client, so it is treated as untrusted; only the last 20 messages go to the model.
+3. `streamText` runs a tool loop (max 5 steps). The model can call four **read-only** tools from
+   `src/lib/ai/tools.ts`: `getGoals`, `getPlannedMeals`, `getDailyTotals` and `searchRecipes`.
+4. **The model only chooses a tool and its arguments.** Our code runs the query with the Supabase server client that
+   carries the user's own JWT, so Row Level Security still applies. No service-role key is used.
+5. Totals and averages are computed in code (`src/utils/dailyTotals.ts`), not by the model.
+6. The answer streams back to the page, with small badges for each tool call (e.g. *"Checked your meals for Dec 1 – Dec 7"*).
+
+"Today" comes from the user's time zone, because the server runs in UTC on Vercel. The flow is drawn in
+[`docs/uml/ai-assistant-flow.puml`](docs/uml/ai-assistant-flow.puml).
+
+### Shared design
 
 The model is created in one place (`src/lib/ai/model.ts`), so switching provider is a one-line change. Tests use the
 AI SDK's mock language model, so they never call a real API.
 
 > **Privacy note:** the demo uses the Gemini API free tier, where Google may use requests to improve its products.
-> Only the meal description you type is sent, nothing else from your account.
+> The estimate sends only the meal description you type. The assistant sends your questions plus the data its tools
+> read (your goals, planned meals and matching recipes), but never your email or other account details.
 
 ---
 
@@ -182,3 +206,4 @@ UML diagrams are in `docs/uml/`, rendered with PlantUML:
 | `data-model.puml` | Database tables and relationships |
 | `page-navigation.puml` | App pages and user actions available on each |
 | `context-data-flow.puml` | Context provider hierarchy, exposed state, and consumer dependencies |
+| `ai-assistant-flow.puml` | Assistant request: auth, validation, tool-calling loop with RLS, streamed answer |

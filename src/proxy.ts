@@ -39,7 +39,7 @@ export async function proxy(req: NextRequest) {
   } = await supabase.auth.getSession();
 
   const pathname = req.nextUrl.pathname;
-  const protectedRoutes = ['/', '/planner', '/settings'];
+  const protectedRoutes = ['/', '/planner', '/settings', '/assistant'];
   const isProtectedRoute = protectedRoutes.some(
     (route) => pathname === route || pathname.startsWith(route + '/')
   );
@@ -56,5 +56,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/planner/:path*', '/settings/:path*', '/auth'],
+  matcher: ['/', '/planner/:path*', '/settings/:path*', '/assistant/:path*', '/auth'],
 };
